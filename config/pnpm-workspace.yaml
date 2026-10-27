@@ -1,0 +1,6 @@
+# Requiere pnpm >=10.26.0 por allowBuilds. Fijar packageManager en el destino.
+# Conservar solo permisos necesarios para las dependencias elegidas.
+# No copiar excepciones de paquetes ni permitir todos los scripts por defecto.
+allowBuilds:
+  esbuild: true
+  sharp: true

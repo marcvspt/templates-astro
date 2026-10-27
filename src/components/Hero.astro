@@ -1,0 +1,13 @@
+---
+export interface Props {
+  heading: string;
+  description: string;
+}
+
+const { heading, description } = Astro.props;
+---
+
+<section class="page-shell section-space">
+  <h1 class="max-w-4xl text-4xl font-bold tracking-tight sm:text-5xl">{heading}</h1>
+  <p class="mt-5 max-w-2xl text-base leading-relaxed text-muted sm:text-lg">{description}</p>
+</section>

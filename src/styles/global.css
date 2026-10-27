@@ -1,0 +1,65 @@
+@import 'tailwindcss';
+
+/* Paleta de ejemplo clara. Ajustar tokens y comprobar contraste al adoptarla. */
+@theme {
+  --color-background: #ffffff;
+  --color-surface: #f8fafc;
+  --color-border: #cbd5e1;
+  --color-foreground: #0f172a;
+  --color-muted: #475569;
+  --color-primary: #1d4ed8;
+  --color-primary-hover: #1e40af;
+  --color-on-primary: #ffffff;
+  --font-sans: system-ui, 'Segoe UI', sans-serif;
+}
+
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 4px;
+  }
+}
+
+/* Utilidades propias de layout; nombres por función, sin punto. */
+@utility page-shell {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 72rem;
+  padding-inline: 1.25rem;
+
+  @media (width >= 40rem) {
+    padding-inline: 2rem;
+  }
+}
+
+@utility section-space {
+  padding-block: 3rem;
+
+  @media (width >= 40rem) {
+    padding-block: 4rem;
+  }
+}
+
+/* Patrones de controles, separados de las utilidades de layout. */
+@layer components {
+  .text-link {
+    @apply text-primary underline underline-offset-4;
+
+    &:hover {
+      @apply text-primary-hover;
+    }
+  }
+
+  .button-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-on-primary motion-safe:transition-colors;
+
+    &:hover {
+      @apply bg-primary-hover;
+    }
+
+    &:disabled,
+    &[aria-disabled='true'] {
+      @apply cursor-not-allowed opacity-60;
+    }
+  }
+}

@@ -1,0 +1,10 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Hero from '@/components/Hero.astro';
+import { SITE_PAGES } from '@/lib/navigation.ts';
+import { TEXTS_GENERAL } from '@/lib/texts.ts';
+---
+
+<BaseLayout title={SITE_PAGES.Home.title} description={SITE_PAGES.Home.description}>
+  <Hero heading={TEXTS_GENERAL.home.heading} description={TEXTS_GENERAL.home.description} />
+</BaseLayout>

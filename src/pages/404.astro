@@ -1,0 +1,22 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { SITE_PAGES } from '@/lib/navigation.ts';
+import { TEXTS_GENERAL } from '@/lib/texts.ts';
+
+export const prerender = true;
+---
+
+<BaseLayout
+  title={TEXTS_GENERAL.pages.NotFound.title}
+  description={TEXTS_GENERAL.pages.NotFound.description}
+  noindex
+>
+  <section class="page-shell section-space">
+    <p class="text-6xl font-bold text-primary">{TEXTS_GENERAL.notFound.code}</p>
+    <h1 class="mt-4 text-3xl font-bold">{TEXTS_GENERAL.notFound.heading}</h1>
+    <p class="mt-4 text-muted">{TEXTS_GENERAL.notFound.description}</p>
+    <a href={SITE_PAGES.Home.href} class="button-primary mt-8">
+      {TEXTS_GENERAL.notFound.backHome}
+    </a>
+  </section>
+</BaseLayout>

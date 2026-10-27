@@ -1,0 +1,28 @@
+---
+import { EXTERNAL_RESOURCES } from '@/lib/links.ts';
+import { SITE_DATA } from '@/lib/site.ts';
+import { TEXTS_GENERAL } from '@/lib/texts.ts';
+
+const currentYear = new Date().getFullYear();
+---
+
+<footer class="shrink-0 border-t border-border bg-surface">
+  <div class="page-shell flex flex-wrap items-center justify-between gap-5 py-6">
+    <p class="text-sm text-muted">
+      {TEXTS_GENERAL.footer.copyright(currentYear, SITE_DATA.name)}
+    </p>
+    {EXTERNAL_RESOURCES.length > 0 && (
+      <nav aria-label={TEXTS_GENERAL.footer.resourcesLabel}>
+        <ul class="flex flex-wrap gap-5">
+          {EXTERNAL_RESOURCES.map((link) => (
+            <li>
+              <a href={link.href} class="text-link text-sm" target="_blank" rel="noopener noreferrer">
+                {link.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    )}
+  </div>
+</footer>

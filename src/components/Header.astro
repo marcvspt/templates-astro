@@ -1,0 +1,31 @@
+---
+import { MAIN_NAVIGATION, SITE_PAGES } from '@/lib/navigation.ts';
+import { SITE_DATA } from '@/lib/site.ts';
+import { TEXTS_GENERAL } from '@/lib/texts.ts';
+
+const normalizePath = (path: string) => path.replace(/\/+$/, '') || '/';
+const currentPath = normalizePath(Astro.url.pathname);
+---
+
+<header class="border-b border-border bg-background">
+  <div class="page-shell flex flex-wrap items-center justify-between gap-4 py-5">
+    <a href={SITE_PAGES.Home.href} class="font-bold text-foreground">
+      {SITE_DATA.name}
+    </a>
+    <nav aria-label={TEXTS_GENERAL.navigation.primaryLabel}>
+      <ul class="flex flex-wrap gap-5">
+        {MAIN_NAVIGATION.map((link) => (
+          <li>
+            <a
+              href={link.href}
+              class="text-link"
+              aria-current={currentPath === normalizePath(link.href) ? 'page' : undefined}
+            >
+              {link.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  </div>
+</header>

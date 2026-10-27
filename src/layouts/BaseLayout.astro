@@ -1,0 +1,48 @@
+---
+import '@/styles/global.css';
+import Header from '@/components/Header.astro';
+import Footer from '@/components/Footer.astro';
+import { SITE_DATA, SITE_LOCALE } from '@/lib/site.ts';
+import { TEXTS_GENERAL } from '@/lib/texts.ts';
+
+export interface Props {
+  title: string;
+  description?: string;
+  noindex?: boolean;
+}
+
+const { title, description = SITE_DATA.description, noindex = false } = Astro.props;
+
+if (!Astro.site) {
+  throw new Error(TEXTS_GENERAL.errors.siteRequired);
+}
+
+const canonicalURL = new URL(Astro.url.pathname, Astro.site);
+const sitemapURL = new URL('/sitemap-index.xml', Astro.site);
+---
+
+<!doctype html>
+<html lang={SITE_LOCALE.html} class="[scrollbar-gutter:stable] scheme-light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title} | {SITE_DATA.name}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalURL.href} />
+    <link rel="sitemap" href={sitemapURL.href} />
+    {noindex && <meta name="robots" content="noindex" />}
+  </head>
+  <body class="flex min-h-dvh flex-col bg-background font-sans text-foreground antialiased">
+    <a
+      href="#main-content"
+      class="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-5 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-4 focus:py-3 focus:text-on-primary"
+    >
+      {TEXTS_GENERAL.navigation.skip}
+    </a>
+    <Header />
+    <main id="main-content" tabindex="-1" class="flex-1">
+      <slot />
+    </main>
+    <Footer />
+  </body>
+</html>
