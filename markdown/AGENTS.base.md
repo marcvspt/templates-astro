@@ -28,6 +28,7 @@ No interpretar los campos pendientes como funcionalidades implementadas ni añad
 
 - **El propietario ejecuta todas las instalaciones y los comandos del proyecto**: pnpm, dev, build, preview, check, tests, lint, seeds, migraciones y despliegues.
 - El agente indica el comando exacto, el directorio, su propósito y qué salida necesita. Espera el resultado cuando sea necesario para confirmar una validación.
+- Para actualizar la base de datos de producción, entregar el SQL completo directamente en el chat, en un bloque `sql` listo para que el propietario lo copie y ejecute. No generar archivos SQL, archivos de migración ni scripts auxiliares para esa entrega.
 - No eludir esta regla mediante npm, npx, yarn, bun, Node, Astro, ejecutables directos, scripts equivalentes o herramientas alternativas.
 - El agente puede explorar archivos, buscar referencias, editar código y documentación y hacer comprobaciones de solo lectura, como revisar diffs y `git diff --check`.
 - No afirmar que un build, prueba o despliegue pasó sin su resultado. Diferenciar revisión por inspección, ejecución confirmada y verificación pendiente.
