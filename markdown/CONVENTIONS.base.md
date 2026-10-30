@@ -138,6 +138,8 @@ Configurar el dominio público únicamente en `site` de `astro.config.mjs`. Can�
 
 Usar Tailwind CSS 4 mediante `@tailwindcss/vite` y `@import 'tailwindcss';`. La configuración compartida vive en `src/styles/global.css`. No introducir por costumbre una configuración de Tailwind 3.
 
+Priorizar siempre las clases de utilidad de Tailwind directamente en el marcado. Antes de escribir CSS propio, comprobar si las utilidades existentes y su composición local resuelven la necesidad. En archivos `.css`, evitar `@apply`; cuando hagan falta reglas propias, escribir CSS vanilla con declaraciones y variables de los tokens existentes.
+
 ### Tokens con `@theme`
 
 Para proyectos nuevos, unificar nombres técnicos en inglés y por función: `background`, `surface`, `surface-raised`, `border`, `foreground`, `muted`, `primary`, `secondary`, `success`, `warning`, `danger` e `info`. La paleta concreta depende del proyecto.
@@ -153,11 +155,11 @@ Para proyectos nuevos, unificar nombres técnicos en inglés y por función: `ba
 
 Esto permite clases como `bg-primary`, `text-primary`, `border-primary`, `bg-surface` y `text-foreground`. Son utilidades generadas desde tokens, no bloques `@utility` escritos a mano. Conservar el vocabulario español o `string` de repositorios existentes hasta una migración coordinada.
 
-Definir tokens nuevos cuando expresen una decisión compartida. Preferir escalas y breakpoints estándar de Tailwind. Un encuadre o cálculo puntual puede usar un valor arbitrario local; no necesita variable global. Colores del sistema se consumen por nombre semántico, sin repetir hexadecimales en componentes.
+Definir tokens nuevos cuando expresen una decisión compartida. Reutilizar las utilidades, escalas, tokens y breakpoints disponibles de Tailwind. Evitar valores arbitrarios como `w-[700px]` si esas opciones cubren la necesidad; reservarlos para requisitos concretos que no puedan resolverse con ellas. Un ajuste puntual justificado no necesita variable global. Colores del sistema se consumen por nombre semántico, sin repetir hexadecimales en componentes.
 
 ### Utilidades propias con `@utility`
 
-Convención nueva para patrones de layout reutilizables: nombres por función en kebab-case, sin punto en la declaración y sin prefijos como `custom-` o nombres como `style-1`.
+Crear utilidades propias solo cuando las existentes o su composición local no cubran la necesidad de un patrón de layout reutilizable. Usar nombres por función en kebab-case, sin punto en la declaración y sin prefijos como `custom-` o nombres como `style-1`.
 
 ```css
 @utility page-shell {
@@ -176,17 +178,15 @@ Usarlas como `class="page-shell section-space"`; admiten variantes de Tailwind. 
 
 ### Patrones de componentes con `@layer components`
 
-Para controles o superficies con varias propiedades y estados, mantener nombres descriptivos del patrón observado en CyberEvents: `button-primary`, `button-secondary`, `text-link`, `status-badge`. Las tarjetas con estructura propia se implementan como componentes Astro o React.
+Para controles o superficies, preferir también la composición de utilidades en el marcado:
 
-```css
-@layer components {
-  .button-primary {
-    @apply inline-flex items-center justify-center rounded-lg bg-primary px-5 py-3 font-semibold text-on-primary;
-  }
-}
+```astro
+<button class="inline-flex items-center justify-center rounded-lg bg-primary px-5 py-3 font-semibold text-on-primary">
+  {label}
+</button>
 ```
 
-`text-on-primary` requiere `--color-on-primary`, incluido en el CSS de ejemplo. `@apply` compone utilidades dentro de CSS; no registra por sí solo una nueva utilidad para variantes. `@layer components` define clases de componentes. `@utility` registra utilidades propias. No mezclar sus responsabilidades.
+`text-on-primary` requiere `--color-on-primary`, incluido en el CSS de ejemplo. Si hacen falta reglas CSS compartidas para un control con estados, escribirlas en CSS vanilla dentro de `@layer components`, con nombres descriptivos como `button-primary`, `button-secondary`, `text-link` o `status-badge`. `@layer components` define clases de componentes; `@utility` registra utilidades propias. No mezclar sus responsabilidades. Las tarjetas con estructura propia se implementan como componentes Astro o React.
 
 Evitar construir clases con interpolación como `bg-${color}`. Mapear estados a nombres completos y existentes para que Tailwind pueda detectarlos. No duplicar un patrón como `.btn-primary`, `.primary-button` y `.button-primary`.
 
