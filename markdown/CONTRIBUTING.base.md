@@ -7,7 +7,7 @@ Esta guía define cómo preparar, revisar y entregar cambios de forma consistent
 ## Preparar un cambio
 
 1. Lee `README.md` y las convenciones vigentes en `AGENTS.md`. Revisa `package.json`, la configuración y las secciones relacionadas antes de decidir la implementación.
-2. Trabaja en una rama enfocada en un objetivo. Usa el prefijo de ramas acordado por el repositorio; las ramas creadas por Codex usan `codex/` salvo instrucción distinta.
+2. Mantén el cambio enfocado en un objetivo. El agente trabaja en la rama actual y nunca crea ramas nuevas en Git; si se necesita otra rama, su creación corresponde al propietario.
 3. Reutiliza layouts, componentes, lógica, contratos y estilos. Centraliza los textos nuevos antes de consumirlos.
 4. Conserva cambios previos del propietario y del equipo. No mezcles limpieza, actualizaciones de dependencias o migraciones ajenas al objetivo.
 5. Verifica el resultado según el alcance y actualiza la documentación afectada en la misma contribución.

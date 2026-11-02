@@ -26,6 +26,7 @@ No interpretar los campos pendientes como funcionalidades implementadas ni añad
 
 ## Responsabilidades y comandos
 
+- **El agente nunca crea ramas nuevas en Git.** Trabajar en la rama actual; si se necesita otra rama, su creación corresponde al propietario.
 - **El propietario ejecuta todas las instalaciones y los comandos del proyecto**: pnpm, dev, build, preview, check, tests, lint, seeds, migraciones y despliegues.
 - El agente indica el comando exacto, el directorio, su propósito y qué salida necesita. Espera el resultado cuando sea necesario para confirmar una validación.
 - Para actualizar la base de datos de producción, entregar el SQL completo directamente en el chat, en un bloque `sql` listo para que el propietario lo copie y ejecute. No generar archivos SQL, archivos de migración ni scripts auxiliares para esa entrega.
