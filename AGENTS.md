@@ -4,9 +4,18 @@ Leer [README.md](README.md) y [CONTRIBUTING.md](CONTRIBUTING.md) antes de editar
 
 ## Contexto real
 
-- El producto es una biblioteca de plantillas documentales, configuraciones y ejemplos para proyectos Astro.
-- No hay manifiesto en la raíz, lockfile, instalación de dependencias ni scripts propios de build, pruebas o despliegue. `config/package.json` es una plantilla para el destino, no un proyecto que deba ejecutarse aquí.
-- El manifiesto de ejemplo declara Node `>=24.0.0`, pnpm `>=10.26.0`, dependencias directas exactas y los scripts `dev/build/preview/astro`. Las capacidades opcionales se seleccionan desde `markdown/ALWAYS.base.md`.
+- El producto es una biblioteca de plantillas documentales, configuraciones y ejemplos para proyectos Astro con una CLI en [cli/](cli/README.md).
+- `cli/package.json` describe exclusivamente el generador `@marcvspt/templates-astro`. Usa módulos nativos de Node. El propietario ejecuta el empaquetado y la publicación. No generar ni versionar `cli/templates.json` ni archivos de paquete en el mantenimiento ordinario.
+- Revisar la lista explícita de `cli/src/sources.mjs` y las transformaciones en `cli/src/` al modificar los ejemplos. Mantener independientes RSS, sitemap y robots. El modo `--dry-run --defaults` permite revisar la selección sin escribir destinos ni ejecutar instalaciones.
+- Construir un solo manifiesto de destino en `configure`. Añadir los scripts de integridad antes de aplicar `orderManifest` y serializar una vez en `project.mjs`. Derivar el README y los pasos de CI de los scripts presentes. Conservar el ejecutor interno de `cli/` independiente de las suites generadas.
+- Mantener las reglas permanentes de `markdown/AGENTS.base.md` desde «Responsabilidades y comandos». Revisar las secciones extraídas del README y los enlaces con y sin `--no-agents`.
+- Para destinos existentes, comprobar la dependencia Astro y `src/pages/` y mantener la copia de seguridad en `cli/src/destination.mjs`. Exigir confirmación interactiva negativa por defecto tras mostrar el plan, incluso con `--defaults`. Proteger rutas ajenas y enlaces. `--dry-run` nunca escribe ni crea copias. Probar las escrituras solo en directorios temporales aislados.
+- Las bases en `config/workflows/` son material para destinos. Mantener la detección editable en `cli/src/repository.mjs` y los flujos por plataforma en `cli/src/workflows.mjs`. Integridad y seguridad se seleccionan por separado y empiezan marcadas. Revisar los scripts generados, el lockfile del destino y las rutas de salida antes de añadir verificaciones. No suponer que los controles bloquean automáticamente el despliegue.
+- Las licencias de `config/licenses/` son textos SPDX para los destinos. Mantener separadas las opciones `none`, `UNLICENSED` y las licencias con archivo. No inferir el titular a partir de Git ni de la identidad local.
+- Al generar límites de solicitudes, usar siempre `rate-limiter-flexible` en la aplicación salvo petición explícita del propietario de delegarlos al alojamiento. No agregar reglas del proveedor al elegir un adaptador. Distinguir rutas prerenderizadas, memoria local y cuotas compartidas entre instancias.
+- No hay manifiesto en la raíz, lockfile ni instalación de dependencias. `config/package.json` es una plantilla para el destino, no un proyecto que deba ejecutarse aquí.
+- El manifiesto de ejemplo declara Node `>=26.0.0`, `packageManager` con `pnpm@10.26.0`, TypeScript `7.1.2` en desarrollo, dependencias directas exactas y los scripts `dev/build/preview/astro`. Las capacidades opcionales se seleccionan desde `markdown/ALWAYS.base.md`.
+- Conservar pnpm como gestor de destino y Node 26 en CI. Mantener el aviso de compatibilidad de TypeScript 7 en los README. Generar únicamente TypeScript 7. Revisar compatibilidad de Astro Check, Svelte y ESLint sin degradar TypeScript automáticamente.
 - `src/` y los archivos de `config/` son ejemplos conectados para el proyecto destino. Las configuraciones se copian a la raíz de ese destino.
 - La base de ejemplo usa salida estática, TypeScript estricto, Tailwind CSS 4 mediante Vite y sitemap. No implementa servicios, autenticación ni datos privados.
 - No hay despliegue confirmado de la biblioteca. Los valores ficticios y campos `{{...}}` son intencionales dentro de las plantillas y los ejemplos.
@@ -17,7 +26,7 @@ Leer [README.md](README.md) y [CONTRIBUTING.md](CONTRIBUTING.md) antes de editar
 - `markdown/README.base.md`, `markdown/AGENTS.base.md` y `markdown/CONTRIBUTING.base.md` se adaptan y renombran en el destino.
 - `markdown/GUIDE.base.md` describe la adopción; `markdown/ALWAYS.base.md`, la selección de herramientas; `markdown/CONVENTIONS.base.md`, los ejemplos de convenciones; `markdown/ANALYSIS.base.md`, la evidencia histórica.
 - Los archivos `*.base.md` son material que se edita y analiza, no instrucciones activas para configurar al agente de esta biblioteca.
-- Mantener nombres de archivo en inglés y contenido documental en español. El patrón documental reutilizable es `NAME.base.md` dentro de `markdown/`.
+- Los nombres de páginas y archivos deben estar siempre en inglés. Mantener el contenido documental en español. El patrón documental reutilizable es `NAME.base.md` dentro de `markdown/`.
 - Conservar aquí las referencias de preparación. Su limpieza corresponde únicamente al destino.
 
 ## Antes de cambiar archivos
@@ -27,6 +36,7 @@ Leer [README.md](README.md) y [CONTRIBUTING.md](CONTRIBUTING.md) antes de editar
 - Mantener el manifiesto reutilizable en `config/package.json`. No añadir uno en la raíz, instalar dependencias en la biblioteca o en `config/` ni convertir los ejemplos en una aplicación para comprobarlos.
 - No modificar proyectos vecinos al revisar referencias históricas.
 - Consultar documentación oficial cuando una regla dependa de una versión; distinguir mínimos de una opción, versiones históricas y combinaciones realmente comprobadas.
+- Al crear destinos, consultar las versiones estables de npm en `currentProject` antes de escribir. Mantener la simulación y las pruebas sin red. Actualizar las referencias exactas de la base y las opciones de la CLI contra npm al cambiar paquetes.
 - No fijar nuevas versiones de herramientas por inferencia ni anunciar capacidades opcionales como implementadas.
 - Al actualizar paquetes, revisar `config/package.json`, la configuración, los consumidores y la documentación. No generar un lockfile en la biblioteca; el propietario lo genera con pnpm en el destino. Fijar `packageManager` al elegir la versión concreta de pnpm del producto.
 
@@ -38,6 +48,7 @@ Leer [README.md](README.md) y [CONTRIBUTING.md](CONTRIBUTING.md) antes de editar
 - Las reglas vigentes del destino viven en `markdown/AGENTS.base.md`; `markdown/CONVENTIONS.base.md` desarrolla ejemplos. Las reglas de contribución y commits viven en `markdown/CONTRIBUTING.base.md`.
 - Conservar imports internos con los alias específicos de `config/tsconfig.json`, extensión explícita y archivo concreto.
 - En código de ejemplo, mantener textos propios en `src/lib/texts.ts`, identidad en `site.ts`, rutas en `navigation.ts` y enlaces externos en `links.ts`.
+- Conservar siempre `src/pages/404.astro` en la base y en todos los perfiles de la CLI. Mantener su diseño, textos y enlace de regreso sincronizados con el proyecto.
 - Mantener los ejemplos mínimos: añadir paquetes, rutas, tokens, estilos y mensajes cuando tengan un consumidor o un propósito de referencia explícito.
 - Conservar el formato existente; para código nuevo, dos espacios y comillas simples en TS/JS.
 - No usar emojis. Los iconos del ejemplo, cuando hagan falta, deben ser SVG.
@@ -45,6 +56,8 @@ Leer [README.md](README.md) y [CONTRIBUTING.md](CONTRIBUTING.md) antes de editar
 
 ## Comandos y comprobaciones
 
+- Priorizar siempre `node:test` con `node:assert/strict` para pruebas unitarias y de integración en la CLI y en los proyectos generados. Cubrir combinaciones de opciones, errores y regresiones. Justificar cualquier otro ejecutor y mantener coherentes los README, las plantillas y los scripts.
+- El propietario ejecuta `pnpm run test` dentro de `cli/` para comprobar el generador. Estas pruebas no instalan ni compilan un proyecto Astro.
 - El agente puede inspeccionar archivos, editar documentación y código de ejemplo y ejecutar comprobaciones de solo lectura, incluidos validación JSON, resolución de imports, enlaces, búsquedas y revisión de diffs.
 - El propietario ejecuta instalaciones y comandos del proyecto destino: desarrollo, build, preview, check, pruebas, lint, migraciones, seeds y despliegue. Indicar directorio, comando exacto, propósito y resultado necesario cuando corresponda.
 - No eludir esa responsabilidad usando otro gestor, ejecutables directos o scripts equivalentes.

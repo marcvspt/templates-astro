@@ -1,0 +1,484 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { astroProject, overwrite, planChanges } from '../src/destination.mjs';
+import { orderManifest } from '../src/config.mjs';
+import { options } from '../src/options.mjs';
+import { currentProject, project } from '../src/project.mjs';
+
+async function generate(...args) {
+  const plan = await options(['sample', '--defaults', '--pnpm-version', '10.26.0', ...args]);
+  const files = project(plan);
+  const pkg = JSON.parse(files['package.json']);
+  // Al parsear se perderían las claves duplicadas. Comparar también el texto original.
+  assert.equal(files['package.json'], JSON.stringify(pkg, null, 2) + '\n');
+  for (const deps of [pkg.dependencies, pkg.devDependencies ?? {}]) {
+    assert.deepEqual(Object.keys(deps), Object.keys(deps).sort());
+    for (const version of Object.values(deps)) assert.match(version, /^\d+\.\d+\.\d+$/);
+  }
+  const listed = [...files['README.md'].matchAll(/^- `pnpm run ([\w:]+)`/gm)].map(match => match[1]);
+  assert.deepEqual(listed, Object.keys(pkg.scripts));
+  for (const path of ['README.md', 'CONTRIBUTING.md', ...(plan.agents ? ['AGENTS.md'] : [])]) {
+    const doc = files[path];
+    assert.doesNotMatch(doc, /\{\{|\.base\.md|<!--|## Preparación|Al adoptar/);
+    if (!plan.agents) assert.doesNotMatch(doc, /AGENTS\.md/);
+    for (const [, target] of doc.matchAll(/\]\((?!https?:)([^)]+)\)/g)) {
+      assert.ok(Object.hasOwn(files, target), path + ' -> ' + target);
+    }
+    for (const [, script] of doc.matchAll(/pnpm run ([\w:]+)/g)) {
+      assert.ok(Object.hasOwn(pkg.scripts, script), script);
+    }
+  }
+  return files;
+}
+
+test('la 404 se conserva con la opción antigua y enlaza la portada con prefijo', async () => {
+  const files = await generate('--features', '404', '--server', '--adapter', 'node',
+    '--i18n', 'en,es', '--prefix', '--tools', 'playwright');
+  assert.match(files['src/pages/404.astro'], /SITE_PAGES\.Home\.href/);
+  assert.match(files['src/lib/navigation.ts'], /href: '\/en\/'/);
+  assert.match(files['tests/e2e/not-found.spec.ts'], /toHaveURL\('\/en\/'\)/);
+  assert.match(files['AGENTS.md'], /src\/pages\/404\.astro/);
+  assert.match(files['README.md'], /src\/pages\/404\.astro/);
+});
+
+test('el perfil inicial usa el ejecutor de Node sin dependencias de Vitest', async () => {
+  const files = await generate();
+  const pkg = JSON.parse(files['package.json']);
+  assert.equal(pkg.scripts.test, 'node --test "tests/unit/**/*.test.mjs"');
+  assert.equal(pkg.devDependencies.vitest, undefined);
+  assert.equal(pkg.devDependencies.typescript, '7.1.2');
+  assert.equal(pkg.devDependencies['@astrojs/check'], undefined);
+  assert.match(files['README.md'], /\[!WARNING\][\s\S]*TypeScript 7/);
+  assert.doesNotMatch(files['README.md'], /pnpm run check/);
+  assert.match(files['tests/unit/normalize-path.test.mjs'], /node:test/);
+  assert.ok(files['tests/unit/normalize-path.test.mjs'].includes("from '../../src/lib/normalize-path.ts'"));
+  assert.match(files['src/components/Header.astro'], /@\/lib\/normalize-path\.ts/);
+  assert.match(files['src/lib/normalize-path.ts'], /export const normalizePath/);
+  assert.match(files['AGENTS.md'], /node:test/);
+  assert.match(files['AGENTS.md'], /Optimización de imágenes/);
+  assert.match(files['AGENTS.md'], /SEO e indexación/);
+});
+
+test('la preparación de skills se incluye incluso sin AGENTS.md ni herramientas', async () => {
+  const files = await generate('--no-agents', '--tools', 'none');
+  assert.equal(files['AGENTS.md'], undefined);
+  assert.match(files['README.md'], /\[CONTRIBUTING\.md\]\(CONTRIBUTING\.md\)/);
+  assert.match(files['README.md'], /pnpx autoskills/);
+  assert.match(files['README.md'], /cloudflare\/security-audit-skill/);
+  assert.match(files['README.md'], /node:test/);
+  assert.match(files['README.md'], /Imágenes y SEO/);
+  assert.doesNotMatch(files['README.md'], /pnpm run test`|AGENTS\.md/);
+  assert.equal(JSON.parse(files['package.json']).scripts.test, undefined);
+});
+
+test('Vitest requiere una selección explícita y no sustituye silenciosamente a Node', async () => {
+  const files = await generate('--tools', 'vitest');
+  assert.equal(JSON.parse(files['package.json']).scripts.test, 'vitest run');
+  assert.equal(files['tests/unit/normalize-path.test.mjs'], undefined);
+  assert.ok(files['tests/unit/home.test.ts'].includes("from '@/lib/navigation.ts'"));
+  assert.ok(files['vitest.config.ts'].includes("include: ['tests/unit/**/*.test.ts']"));
+  await assert.rejects(generate('--tools', 'vitest,node:test'), /un solo ejecutor/);
+});
+
+test('server requiere adaptador y los nombres no pueden escapar de la carpeta', async () => {
+  await assert.rejects(generate('--server'), /adaptador/);
+  await assert.rejects(options(['../outside', '--defaults']), /nombre de carpeta/);
+});
+
+test('none y UNLICENSED son decisiones distintas y no copian licencias', async () => {
+  for (const choice of ['none', 'UNLICENSED']) {
+    const files = await generate('--license', choice);
+    const pkg = JSON.parse(files['package.json']);
+    assert.equal(pkg.license, choice === 'none' ? undefined : choice);
+    assert.equal(pkg.private, true);
+    assert.equal(files.LICENSE, undefined);
+    assert.equal(Object.keys(files).some(path => path.startsWith('licenses/')), false);
+  }
+});
+
+test('cada licencia SPDX produce un único texto coherente con el manifiesto', async () => {
+  for (const id of ['MIT', 'Apache-2.0', 'ISC', 'GPL-3.0-only', 'MPL-2.0', 'BSD-3-Clause']) {
+    const holder = ['MIT', 'ISC', 'BSD-3-Clause'].includes(id);
+    const files = await generate('--license', id, ...(holder ? ['--holder', 'Example Team'] : []));
+    assert.equal(JSON.parse(files['package.json']).license, id);
+    assert.ok(files['README.md'].includes('[' + id + '](LICENSE)'));
+    assert.ok(files.LICENSE.length > 700);
+    assert.equal(Object.keys(files).some(path => path.startsWith('licenses/')), false);
+    if (holder) {
+      assert.match(files.LICENSE, /Example Team/);
+      assert.doesNotMatch(files.LICENSE, /<year>|<owner>|<copyright holders>/);
+    }
+  }
+  await assert.rejects(generate('--license', 'MIT'), /--holder/);
+  await assert.rejects(generate('--license', '../invalid'), /Licencia desconocida/);
+});
+
+test('el límite solo se incluye al solicitarlo con adaptador', async () => {
+  const files = await generate('--server', '--adapter', 'node');
+  assert.equal(JSON.parse(files['package.json']).dependencies['rate-limiter-flexible'], undefined);
+  assert.equal(files['src/middleware.ts'], undefined);
+  await assert.rejects(generate('--rate-limit'), /adaptador/);
+  await assert.rejects(generate('--adapter', 'node', '--rate-window', '0'), /entero positivo/);
+  await assert.rejects(generate('--rate-limit', '--no-rate-limit'), /No combines/);
+});
+
+test('la aplicación controla la cuota en las rutas dinámicas de cada adaptador', async () => {
+  for (const adapter of ['node', 'netlify', 'vercel', 'cloudflare']) {
+    const files = await generate('--server', '--adapter', adapter, '--rate-limit',
+      '--rate-points', '15', '--rate-window', '90');
+    assert.equal(JSON.parse(files['package.json']).dependencies['rate-limiter-flexible'], '11.10.0');
+    assert.match(files['src/middleware.ts'], /isPrerendered[\s\S]*context\.clientAddress/);
+    assert.match(files['src/lib/server/rate-limit.ts'], /points: 15,\s+duration: 90/);
+    assert.match(files['src/lib/server/rate-limit.ts'], /status: 429[\s\S]*Retry-After/);
+    assert.match(files['tests/unit/rate-limit.test.mjs'], /node:test/);
+    assert.ok(files['tests/unit/rate-limit.test.mjs'].includes("from '../../src/lib/server/rate-limit.ts'"));
+    assert.doesNotMatch(files['astro.config.mjs'], /rateLimit/);
+  }
+});
+
+test('ambos controles están marcados por defecto y se respeta el orden del build', async () => {
+  const files = await generate();
+  const ci = files['.github/workflows/ci.yml'];
+  assert.ok(files['.github/workflows/security.yml']);
+  assert.doesNotMatch(ci, /pnpm run check/);
+  assert.match(ci, /pnpm run test\n.*pnpm run build\n.*pnpm run test:site/);
+  assert.ok(files['tests/site/site.test.mjs']);
+  assert.doesNotMatch(ci, /12\.30\.1/);
+});
+
+test('la plataforma explícita sustituye la detectada sin guardar la URL', async () => {
+  const files = await generate('--repo', 'git@gitlab.com:team/sample.git', '--provider', 'gitea',
+    '--self-hosted', '--workflows', 'security');
+  assert.ok(files['.gitea/workflows/security.yml']);
+  assert.equal(files['.gitea/workflows/ci.yml'], undefined);
+  assert.equal(files['.gitlab-ci.yml'], undefined);
+  assert.doesNotMatch(JSON.stringify(files), /team\/sample\.git/);
+});
+
+test('detección por dominio y elección manual en instancias propias', async () => {
+  const gitlab = await generate('--repo', 'https://gitlab.example.org/team/site.git', '--workflows', 'ci');
+  assert.match(gitlab['README.md'], /GitLab \(autoalojado\)/);
+  assert.doesNotMatch(gitlab['.gitlab-ci.yml'], /trufflehog/);
+  const gogs = await generate('--repo', 'ssh://git@git.example.org:2222/team/site.git', '--provider', 'gogs');
+  assert.match(gogs['.drone.yml'], /type: docker/);
+  await assert.rejects(generate('--repo', 'https://git.example.org/team/site'), /--provider/);
+  await assert.rejects(generate('--repo', 'https://user@example.org/team/site'), /sin tokens/);
+});
+
+test('omitir los flujos no deja plantillas ni scripts postbuild', async () => {
+  for (const args of [['--provider', 'none'], ['--workflows', 'none']]) {
+    const files = await generate(...args);
+    assert.equal(Object.keys(files).some(path => path.endsWith('.yml')), false);
+    assert.equal(JSON.parse(files['package.json']).scripts['test:site'], undefined);
+  }
+});
+
+test('el servidor sin herramientas no intenta ejecutar scripts inexistentes', async () => {
+  const files = await generate('--server', '--adapter', 'node', '--tools', 'none', '--workflows', 'ci');
+  const ci = files['.github/workflows/ci.yml'];
+  assert.match(ci, /pnpm run build/);
+  assert.doesNotMatch(ci, /pnpm run (test|check|lint|e2e)/);
+});
+
+for (const provider of ['github', 'gitlab', 'gitea', 'gogs']) {
+  test('controles independientes en ' + provider, async () => {
+    for (const workflows of ['none', 'ci', 'security', 'ci,security']) {
+      const files = await generate('--provider', provider, '--workflows', workflows);
+      const paths = Object.keys(files).filter(path => path.endsWith('.yml'));
+      const selected = workflows === 'none' ? [] : workflows.split(',');
+      const single = { gitlab: '.gitlab-ci.yml', gogs: '.drone.yml' }[provider];
+      const expected = single && selected.length ? [single]
+        : selected.map(name => '.' + provider + '/workflows/' + name + '.yml');
+      assert.deepEqual(paths.sort(), expected.sort());
+      const yaml = paths.map(path => files[path]).join('\n');
+      if (selected.length) assert.match(yaml, single ? /node:26-bookworm/ : /node-version: 26/);
+      const scripts = JSON.parse(files['package.json']).scripts;
+      assert.equal(Boolean(files['tests/site/site.test.mjs']), selected.includes('ci'));
+      assert.equal(Boolean(scripts['test:site']), selected.includes('ci'));
+      assert.equal(yaml.includes('pnpm install --frozen-lockfile'), selected.includes('ci'));
+      assert.equal(yaml.includes('pnpm run build'), selected.includes('ci'));
+      assert.equal(yaml.includes('pnpm run test:site'), selected.includes('ci'));
+      for (const step of ['pnpm audit --audit-level high', 'ghcr.io/bearer/', 'ghcr.io/trufflesecurity/', '--no-verification --fail']) {
+        assert.equal(yaml.includes(step), selected.includes('security'), step);
+      }
+      for (const [, script] of yaml.matchAll(/pnpm run ([\w:]+)/g)) {
+        assert.ok(Object.hasOwn(scripts, script), script);
+      }
+    }
+  });
+}
+
+for (const rss of [false, true]) {
+  for (const sitemap of [false, true]) {
+    for (const robots of [false, true]) {
+      const selected = Object.entries({ rss, sitemap, robots })
+        .filter(([, enabled]) => enabled).map(([name]) => name).join(',') || 'none';
+      test('selección de endpoints: ' + selected, async () => {
+        const files = await generate('--features', selected, '--i18n', 'es,en');
+        const pkg = JSON.parse(files['package.json']);
+        const layout = files['src/layouts/BaseLayout.astro'];
+        const site = files['tests/site/site.test.mjs'];
+        const endpoints = [rss && 'rss.xml', sitemap && 'sitemap-index.xml', robots && 'robots.txt'].filter(Boolean);
+        assert.ok(site.includes('for (const file of ' + JSON.stringify(endpoints) + ')'));
+        const policy = files['src/pages/robots.txt.ts'];
+        assert.match(files['src/pages/404.astro'], /noindex/);
+        assert.equal(Boolean(files['src/pages/rss.xml.ts']), rss);
+        assert.equal(Boolean(pkg.dependencies['@astrojs/rss']), rss);
+        assert.equal(layout.includes('/rss.xml'), rss);
+        assert.equal(Boolean(pkg.dependencies['@astrojs/sitemap']), sitemap);
+        assert.equal(layout.includes('/sitemap-index.xml'), sitemap);
+        assert.equal(Boolean(policy), robots);
+        assert.equal(Boolean(policy?.includes('Sitemap:')), robots && sitemap);
+      });
+    }
+  }
+}
+
+test('el orden conserva campos adicionales y condiciones sin modificar la entrada', () => {
+  const conditions = { node: './node.js', default: './default.js' };
+  const pkg = Object.freeze({ exports: conditions, scripts: Object.freeze({
+    astro: 'astro', 'email:reminders': 'mail', 'db:seed:key': 'key', 'assets:brand': 'brand',
+    'db:seed:prod': 'prod', 'db:seed:dev': 'dev', dev: 'astro dev',
+  }), name: 'sample', custom: true });
+  const ordered = orderManifest(pkg);
+  assert.deepEqual(Object.keys(ordered), ['name', 'scripts', 'exports', 'custom']);
+  assert.deepEqual(Object.keys(ordered.scripts), ['dev', 'db:seed:dev', 'db:seed:prod',
+    'db:seed:key', 'assets:brand', 'email:reminders', 'astro']);
+  assert.deepEqual(Object.keys(ordered.exports), ['node', 'default']);
+  assert.deepEqual(ordered, pkg);
+});
+
+test('el perfil inicial conserva las reglas y el orden tras añadir la suite del sitio', async () => {
+  const files = await generate();
+  assert.deepEqual(files, await generate());
+  const pkg = JSON.parse(files['package.json']);
+  assert.deepEqual(Object.keys(pkg), ['name', 'version', 'private', 'description', 'type',
+    'packageManager', 'engines', 'scripts', 'dependencies', 'devDependencies']);
+  assert.deepEqual(Object.keys(pkg.scripts), ['dev', 'build', 'preview', 'test', 'test:site', 'astro']);
+  assert.equal(pkg.scripts['test:site'], 'node --test "tests/site/**/*.test.mjs"');
+  assert.equal(pkg.packageManager, 'pnpm@10.26.0');
+  assert.deepEqual(pkg.engines, { node: '>=26.0.0', pnpm: '>=10.26.0' });
+  for (const term of ['pnpx autoskills', 'security-audit', 'rama actual', 'SQL completo',
+    'scripts/astro/', 'scripts/email/', 'db/schemas/NN-name.sql', 'db/seed.js', 'tests/integration/',
+    'register-aliases.mjs', 'tests/fixtures/', 'TEXTS_GENERAL', 'env.schema', 'rate-limiter-flexible',
+    'combobox', 'antetítulos', 'hreflang', 'Mensajes de commit', 'Sin servicios privados']) {
+    assert.ok(files['AGENTS.md'].includes(term), term);
+  }
+});
+
+test('sin herramientas, solo integridad estática sin adaptador incorpora pruebas', async () => {
+  for (const extra of [[], ['--provider', 'none'], ['--workflows', 'security'], ['--adapter', 'node']]) {
+    const files = await generate('--tools', 'none', '--features', 'none', ...extra);
+    const site = extra.length === 0;
+    const pkg = JSON.parse(files['package.json']);
+    assert.deepEqual(Object.keys(pkg.scripts), ['dev', 'build', 'preview', ...(site ? ['test:site'] : []), 'astro']);
+    assert.deepEqual(Object.keys(files).filter(path => path.startsWith('tests/')),
+      site ? ['tests/site/site.test.mjs'] : []);
+    assert.ok(files['src/pages/404.astro']);
+    assert.deepEqual(pkg.devDependencies, { typescript: '7.1.2' });
+    assert.doesNotMatch(files['README.md'], /Turso|Clerk|SMTP|Playwright|Chromium|pnpm run test`/);
+    assert.equal(Object.keys(files).some(path => /^(db|scripts|checks|e2e)\//.test(path)), false);
+  }
+  await assert.rejects(generate('--provider', 'none', '--workflows', 'ci'), /Sin plataforma/);
+});
+
+test('servidor con cuota, React y Vitest mantiene los tipos y el inicio según adaptador', async () => {
+  for (const adapter of ['node', 'netlify']) {
+    const files = await generate('--server', '--adapter', adapter, '--react', '--rate-limit',
+      '--tools', 'vitest,check,playwright', '--license', 'UNLICENSED', '--workflows', 'none');
+    const pkg = JSON.parse(files['package.json']);
+    assert.deepEqual(Object.keys(pkg), ['name', 'version', 'private', 'description', 'license', 'type',
+      'packageManager', 'engines', 'scripts', 'dependencies', 'devDependencies']);
+    assert.deepEqual(Object.keys(pkg.scripts), ['dev', 'build', 'preview', ...(adapter === 'node' ? ['start'] : []),
+      'check', 'test', 'test:e2e', 'astro']);
+    if (adapter === 'node') assert.equal(pkg.scripts.start, 'node ./dist/server/entry.mjs');
+    for (const type of ['@types/react', '@types/react-dom']) {
+      assert.ok(pkg.devDependencies[type]);
+      assert.equal(pkg.dependencies[type], undefined);
+    }
+    assert.ok(files['tests/unit/rate-limit.test.ts'].includes("from '../../src/lib/server/rate-limit.ts'"));
+    assert.equal(files['tests/site/site.test.mjs'], undefined);
+  }
+});
+
+for (const provider of ['github', 'gitea', 'gitlab', 'gogs']) {
+  test('fases disjuntas y orden de integridad en ' + provider, async () => {
+    const files = await generate('--provider', provider, '--workflows', 'ci', '--i18n', 'en,es', '--prefix',
+      '--tools', 'playwright,eslint,prettier,node:test,check,eslint');
+    const { scripts } = JSON.parse(files['package.json']);
+    assert.deepEqual(Object.keys(scripts), ['dev', 'build', 'preview', 'check', 'lint', 'lint:fix',
+      'format', 'format:check', 'test', 'test:site', 'test:e2e', 'astro']);
+    assert.equal(scripts['lint:fix'], scripts.lint + ' --fix');
+    assert.equal(scripts['format:check'], scripts.format.replace('--write', '--check'));
+    assert.equal(scripts['test:e2e'], 'playwright test');
+    assert.ok(files['playwright.config.ts'].includes("testDir: './tests/e2e'"));
+    assert.ok(files['tests/e2e/home.spec.ts'].includes("page.goto('/en/')"));
+    assert.ok(files['tests/e2e/not-found.spec.ts'].includes("toHaveURL('/en/')"));
+    for (const code of ['en', 'es']) {
+      assert.ok(files['tests/site/site.test.mjs'].includes(JSON.stringify({ code, href: '/' + code + '/' })));
+    }
+    const yaml = Object.entries(files).find(([path]) => path.endsWith('.yml'))[1];
+    assert.deepEqual(yaml.match(/pnpm (?:install --frozen-lockfile|run [\w:]+|exec playwright install --with-deps chromium)/g),
+      ['pnpm install --frozen-lockfile', 'pnpm run lint', 'pnpm run test',
+        'pnpm run build', 'pnpm run test:site', 'pnpm exec playwright install --with-deps chromium', 'pnpm run test:e2e']);
+    assert.doesNotMatch(yaml, /--fix|--write|continue-on-error|allow_failure|\|\| true/);
+  });
+}
+
+test('todas las opciones conservan TypeScript 7 y check queda fuera de CI', async () => {
+  for (const args of [['--tools', 'check'], ['--tools', 'eslint'], ['--svelte'], ['--tools', 'vitest,playwright']]) {
+    const files = await generate(...args);
+    const pkg = JSON.parse(files['package.json']);
+    const check = args.includes('check');
+    const version = '7.1.2';
+    assert.equal(pkg.devDependencies.typescript, version);
+    assert.equal(pkg.scripts.check, check ? 'astro check' : undefined);
+    assert.doesNotMatch(files['.github/workflows/ci.yml'], /pnpm run check/);
+    if (check) assert.match(files['README.md'], /Queda fuera de CI/);
+    assert.ok(files['README.md'].includes('TypeScript ' + version));
+    assert.match(files['README.md'], /\[!WARNING\]/);
+  }
+});
+
+test('cada herramienta de edición añade solo su pareja, sin correcciones en CI', async () => {
+  for (const [tool, pair] of [['eslint', ['lint', 'lint:fix']], ['prettier', ['format', 'format:check']]]) {
+    const files = await generate('--tools', tool);
+    assert.deepEqual(Object.keys(JSON.parse(files['package.json']).scripts),
+      ['dev', 'build', 'preview', ...pair, 'test:site', 'astro']);
+    assert.doesNotMatch(files['.github/workflows/ci.yml'], /lint:fix|pnpm run format/);
+  }
+});
+
+test('el ejecutable rechaza una carpeta existente sin Astro antes de escribir', () => {
+  const result = spawnSync(process.execPath, ['src/index.mjs', 'src', '--defaults', '--pnpm-version', '10.26.0'],
+    { cwd: new URL('../', import.meta.url), encoding: 'utf8' });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /La carpeta ya existe/);
+});
+
+test('la creación fija las versiones estables seleccionadas sin modificar la simulación', async () => {
+  const plan = await options(['demo', '--defaults', '--pnpm-version', '10.26.0', '--features', 'rss']);
+  const local = project(plan);
+  const requested = [];
+  const files = await currentProject(plan, async url => {
+    const name = new URL(url).pathname.slice(1, -'/latest'.length);
+    requested.push(name);
+    return Response.json({ name, version: name === 'typescript' ? '7.2.0' : '8.0.1' });
+  });
+  const pkg = JSON.parse(files['package.json']);
+  assert.deepEqual(requested.sort(), Object.keys({ ...pkg.dependencies, ...pkg.devDependencies }).sort());
+  assert.equal(pkg.dependencies.astro, '8.0.1');
+  assert.equal(pkg.dependencies['@astrojs/rss'], '8.0.1');
+  assert.equal(pkg.devDependencies.typescript, '7.2.0');
+  assert.match(files['README.md'], /TypeScript 7\.2\.0/);
+  assert.deepEqual(project(plan), local);
+});
+
+test('la creación rechaza errores del registro, versiones inestables y cambios de versión mayor de TS', async () => {
+  const plan = await options(['demo', '--defaults', '--pnpm-version', '10.26.0']);
+  for (const value of [{ version: '7.2.0-beta.1' }, { version: '8.0.0' }, { name: 'other' }, { deprecated: 'retirado' }]) {
+    await assert.rejects(currentProject(plan, async url => {
+      const name = new URL(url).pathname.slice(1, -'/latest'.length);
+      return Response.json({ name, version: '7.1.2', ...(name === 'typescript' ? value : {}) });
+    }), /validar typescript/);
+  }
+  await assert.rejects(currentProject(plan, async () => new Response(null, { status: 503 })), /HTTP 503/);
+});
+
+function starter(t) {
+  const parent = mkdtempSync(join(tmpdir(), 'templates-astro-'));
+  t.after(() => rmSync(parent, { recursive: true, force: true }));
+  const root = join(parent, 'sample');
+  mkdirSync(join(root, 'src', 'pages'), { recursive: true });
+  writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'sample', dependencies: { astro: '^7' } }));
+  writeFileSync(join(root, 'src', 'pages', 'index.astro'), 'Portada original');
+  writeFileSync(join(root, 'README.md'), 'Sin cambios');
+  writeFileSync(join(root, 'custom.txt'), 'Conservar');
+  return { root, parent };
+}
+
+const updates = {
+  'package.json': JSON.stringify({ name: 'sample', dependencies: { astro: '7.5.4' } }),
+  'src/pages/index.astro': 'Portada nueva',
+  'src/pages/404.astro': 'Página no encontrada',
+  'README.md': 'Sin cambios',
+};
+
+test('detecta el proyecto actual y el nombrado sin escribir durante la simulación', t => {
+  const { root, parent } = starter(t);
+  const cli = fileURLToPath(new URL('../src/index.mjs', import.meta.url));
+  for (const [cwd, args] of [[root, []], [root, ['.']], [parent, ['sample']]]) {
+    const result = spawnSync(process.execPath, [cli, ...args, '--defaults', '--dry-run'], { cwd, encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /Proyecto Astro detectado/);
+    assert.match(result.stdout, /reemplazar\s+package\.json/);
+    assert.match(result.stdout, /crear\s+src\/pages\/404\.astro/);
+  }
+  const blocked = spawnSync(process.execPath, [cli, '--defaults'], { cwd: root, encoding: 'utf8' });
+  assert.equal(blocked.status, 1);
+  assert.match(blocked.stderr, /confirmación interactiva/);
+  assert.deepEqual(readdirSync(parent), ['sample']);
+  assert.deepEqual(readdirSync(join(root, 'src', 'pages')), ['index.astro']);
+  assert.equal(readFileSync(join(root, 'README.md'), 'utf8'), 'Sin cambios');
+});
+
+test('rechazar la confirmación no cambia archivos ni crea una copia', async t => {
+  const { root, parent } = starter(t);
+  const plan = planChanges(root, updates);
+  await assert.rejects(overwrite(root, updates, plan, async (message, initial) => {
+    assert.ok(message.includes(root));
+    assert.equal(initial, false);
+    return false;
+  }), /Cancelado/);
+  assert.deepEqual(readdirSync(parent), ['sample']);
+  assert.equal(readFileSync(join(root, 'src/pages/index.astro'), 'utf8'), 'Portada original');
+});
+
+test('una aceptación explícita respalda los originales y conserva el contenido ajeno', async t => {
+  const { root, parent } = starter(t);
+  const original = readFileSync(join(root, 'package.json'), 'utf8');
+  const backup = await overwrite(root, updates, planChanges(root, updates), async () => true);
+  assert.equal(dirname(backup), parent);
+  assert.equal(readFileSync(join(backup, 'package.json'), 'utf8'), original);
+  assert.equal(readFileSync(join(backup, 'src/pages/index.astro'), 'utf8'), 'Portada original');
+  assert.equal(existsSync(join(backup, 'README.md')), false);
+  assert.equal(JSON.parse(readFileSync(join(backup, 'changes.json'), 'utf8')).length, 3);
+  for (const [path, content] of Object.entries(updates)) {
+    assert.equal(readFileSync(join(root, path), 'utf8'), content);
+  }
+  assert.equal(readFileSync(join(root, 'custom.txt'), 'utf8'), 'Conservar');
+  assert.ok(planChanges(root, updates).every(item => item.action === 'conservar'));
+});
+
+test('se cancela si el proyecto cambia después de mostrar el plan', async t => {
+  const { root, parent } = starter(t);
+  const plan = planChanges(root, updates);
+  writeFileSync(join(root, 'README.md'), 'Cambio posterior');
+  await assert.rejects(overwrite(root, updates, plan, async () => true), /cambió/);
+  assert.deepEqual(readdirSync(parent), ['sample']);
+  assert.equal(readFileSync(join(root, 'README.md'), 'utf8'), 'Cambio posterior');
+});
+
+test('detecta Astro en desarrollo y rechaza enlaces, rutas externas y manifiestos inválidos', t => {
+  const { root, parent } = starter(t);
+  const manifest = join(root, 'package.json');
+  writeFileSync(manifest, JSON.stringify({ devDependencies: { astro: '7.5.4' } }));
+  assert.ok(astroProject(root));
+  const outside = join(parent, 'other');
+  mkdirSync(outside);
+  writeFileSync(join(outside, 'package.json'), JSON.stringify({ dependencies: { astro: '^7' } }));
+  assert.equal(astroProject(outside), false);
+  symlinkSync(outside, join(root, 'linked'), process.platform === 'win32' ? 'junction' : 'dir');
+  assert.throws(() => planChanges(root, { 'linked/file': 'x' }), /enlace/);
+  assert.throws(() => planChanges(root, { '../outside': 'x' }), /inválida/);
+  assert.throws(() => planChanges(root, { 'src/pages': 'x' }), /incompatible/);
+  for (const content of ['{}', '{', 'null']) {
+    writeFileSync(manifest, content);
+    assert.equal(astroProject(root), false);
+  }
+});

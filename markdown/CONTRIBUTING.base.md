@@ -25,17 +25,21 @@ En sesiones con IA, **el propietario ejecuta instalaciones y comandos del proyec
 
 ## Qué verificar
 
+Incluye las pruebas automatizadas de cada cambio de comportamiento en la misma contribución. Prioriza `node:test` con `node:assert/strict` al probar lógica nueva. Cubre el caso normal, los límites y las rutas de error. Añade una prueba de regresión en las correcciones reproducibles. Justifica cualquier otro ejecutor por una necesidad concreta o por compatibilidad con la suite existente. Identifica por separado las comprobaciones ejecutadas y las pendientes.
+
 | Tipo de cambio | Comprobación |
 | --- | --- |
 | Solo documentación | Rutas, enlaces, comandos y coherencia con los archivos reales; diff y espacios. No requiere build. |
 | Código, configuración o contenido publicado | `pnpm run build` y scripts de verificación existentes relacionados con el cambio. |
 | Interfaz o interacción | Build y preview; móvil/escritorio, teclado, foco, estados, navegación entre páginas y regreso. |
 | Componente compartido | Revisar sus consumidores y variantes, incluidos los temas e idiomas implementados. |
-| Contenido, SEO o rutas | Publicados/borradores, URL, metadatos, canónicas, robots y sitemaps; RSS solo si existe. |
+| Contenido, SEO o rutas | 404 propia con estado HTTP 404, `noindex` y regreso al inicio, publicados/borradores, URL, metadatos, canónicas, robots y sitemaps; RSS solo si existe. |
 | API, autenticación o datos | Validación del servidor, errores, permisos e aislamiento por usuario; casos límite del dominio. |
 | Dependencias o despliegue | Compatibilidad de versiones, lockfile, adaptador, variables y runtime de destino. |
 
-No anuncies scripts de test, lint o check que no existan. Una compilación correcta no demuestra por sí sola que pasaron esas comprobaciones. Añade pruebas útiles para lógica o riesgos reales cuando el alcance lo justifique.
+Cuando cambies un script, revisa su alcance, el README y los controles de CI. Comprueba que las pruebas de lógica funcionen sin compilar, que las de salida usen un build reciente y que las de navegador tengan su propio entorno. Evita correcciones automáticas en CI y verifica que los fallos se propaguen.
+
+No anuncies scripts de test, lint o check que no existan. Una compilación correcta no demuestra por sí sola que pasaron esas comprobaciones. Si queda algún caso sin cubrir, explica el motivo y cómo verificarlo.
 
 ## Documentación
 

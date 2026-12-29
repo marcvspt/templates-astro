@@ -16,6 +16,8 @@ Completar al adoptar esta plantilla; la configuración y el código reales son l
 
 - Producto y alcance: {{PROJECT_PURPOSE}}.
 - Renderizado y adaptador: {{OUTPUT_ADAPTER_AND_ROUTE_POLICY}}.
+- Idiomas, prefijos y rutas públicas: {{LANGUAGES_AND_ROUTES}}.
+- Herramientas, licencia, plataforma y controles: {{TOOLS_LICENSE_AND_CI}}.
 - Interactividad: {{CLIENT_INTERACTIVITY_APPROACH}}.
 - Servicios, autenticación y datos: {{IMPLEMENTED_SERVICES_OR_NONE}}.
 - Contratos o invariantes importantes: {{DOMAIN_INVARIANTS_OR_NONE}}.
@@ -26,6 +28,7 @@ No interpretar los campos pendientes como funcionalidades implementadas ni añad
 
 ## Responsabilidades y comandos
 
+- En todos los proyectos, comprobar que el propietario haya preparado las skills con `pnpx autoskills` y que esté disponible `security-audit` de Cloudflare, independientemente del adaptador. Si falta, indicar los pasos de «Skills del proyecto» en `README.md`. No afirmar que se realizó una auditoría por tener la skill instalada.
 - **El agente nunca crea ramas nuevas en Git.** Trabajar en la rama actual; si se necesita otra rama, su creación corresponde al propietario.
 - **El propietario ejecuta todas las instalaciones y los comandos del proyecto**: pnpm, dev, build, preview, check, tests, lint, seeds, migraciones y despliegues.
 - El agente indica el comando exacto, el directorio, su propósito y qué salida necesita. Espera el resultado cuando sea necesario para confirmar una validación.
@@ -33,6 +36,7 @@ No interpretar los campos pendientes como funcionalidades implementadas ni añad
 - No eludir esta regla mediante npm, npx, yarn, bun, Node, Astro, ejecutables directos, scripts equivalentes o herramientas alternativas.
 - El agente puede explorar archivos, buscar referencias, editar código y documentación y hacer comprobaciones de solo lectura, como revisar diffs y `git diff --check`.
 - No afirmar que un build, prueba o despliegue pasó sin su resultado. Diferenciar revisión por inspección, ejecución confirmada y verificación pendiente.
+- No hacer commits ni publicar sin encargo explícito. Incluir en la entrega el directorio, propósito, comando exacto y resultado necesario de cada comprobación pendiente.
 
 ## Antes de editar
 
@@ -41,19 +45,37 @@ No interpretar los campos pendientes como funcionalidades implementadas ni añad
 - Respetar trabajo previo del usuario y del equipo. Mantener el cambio dentro del objetivo y no revertir modificaciones ajenas.
 - No cambiar arquitectura, adaptador, proveedor, salida, framework cliente ni sistema de estilos por conveniencia.
 
+## Organización y manifiesto
+
+- Mantener en la raíz configuraciones, manifiesto, lockfile y documentos de entrada. Conservar las rutas especiales de cada plataforma. Reservar `docs/` para procedimientos y `scripts/` para operaciones externas a Astro. Si se necesitan, ubicar auxiliares de compilación en `scripts/astro/` y operaciones de correo en `scripts/email/`. Nunca conectar envíos, escrituras en servicios reales ni cambios de datos a instalación, CI o build.
+- Crear directorios solo con consumidores. En `src/lib/`, usar `i18n/` para lógica de idioma cuando proceda y conservar los diccionarios existentes. Evitar árboles de utilidades paralelos. Usar TypeScript estricto y módulos ESM para Node con extensiones explícitas, sin depender de transformaciones de Vite.
+- Ordenar los campos presentes de `package.json` como `name`, `version`, `private`, `description`, `license`, `type`, `packageManager`, `engines`, `scripts`, `dependencies`, `devDependencies`. Conservar campos adicionales y el orden de condiciones como las de `exports`. Fijar pnpm en `packageManager`, versiones directas exactas y dependencias alfabéticas por bloque. Al añadir o actualizar paquetes, comprobar en npm la última versión estable y revisar sus requisitos antes de fijarla. Mantener TypeScript 7 salvo decisión explícita del propietario. Mantener los tipos de React en desarrollo si se usa.
+- Incluir únicamente scripts implementados. Ordenar `dev`, `build`, `preview`, `start`, `check`, `lint`, `lint:fix`, `format`, `format:check`, `test`, `test:site`, `test:e2e`, `db:seed:dev`, `db:seed:prod`, `db:seed:key`, operaciones agrupadas por ámbito y finalmente `astro`.
+- Distinguir desarrollo, compilación, vista previa y arranque de producción. Separar tipos de compilación. Mantener el mismo alcance en cada pareja de lint y formato. Solo `lint:fix` y `format` escriben correcciones y quedan fuera de CI. Actualizar README y revisar CI con cada cambio de script.
+
+## Si el proyecto incorpora una base de datos
+
+- Para inicializar una base vacía, aplicar `db/schemas/NN-name.sql` en orden numérico determinista. Mantener `db/seed.js` como entrada ESM y separar datos auxiliares en `db/seeds/` solo cuando crezcan. Inicializar una base vacía y migrar una existente son operaciones distintas. Para actualizar producción rige la entrega de SQL exclusivamente en el chat.
+- Separar desarrollo y producción, exigir entorno explícito y confirmar el destino antes de modificar datos. Nunca elegir producción por defecto. Documentar ejemplos sin secretos y probar con datos ficticios en entornos aislados. Sin persistencia, omitir ORM, esquemas, migraciones, credenciales y seeds.
+
 ## Implementación
 
+- Si se necesitan límites de solicitudes, aplicar la cuota en el servidor de la aplicación con `rate-limiter-flexible`. Delegarla al proveedor de alojamiento solo si el propietario lo pide expresamente. No reemplazar la biblioteca por contadores caseros.
+- Definir qué rutas comparten cuota, cómo identificar al cliente, el número de solicitudes y la ventana en segundos. No confiar en cabeceras de IP arbitrarias. Excluir prerenderizado, devolver 429 con `Retry-After` al agotar la cuota y distinguir errores del almacén. Probar el aislamiento entre clientes. La memoria local no comparte contadores entre instancias. Usar un almacén compartido si se requiere una cuota global.
+- Respetar la licencia elegida para este proyecto. Mantener coherentes `package.json`, el README y el archivo `LICENSE` cuando corresponda. No cambiar la licencia ni atribuir derechos sin indicación del propietario.
+- Los nombres de páginas y archivos deben estar siempre en inglés, independientemente del idioma del contenido. Por ejemplo, usar `about.astro` y `contact.astro`. Los títulos y las etiquetas visibles siguen el idioma del producto.
+- Las rutas internas, incluidas las dinámicas, deben estar en inglés y siempre en minúsculas, con guiones entre palabras (kebab-case). Solo el slug de un post puede estar en español o en inglés y debe mantener el mismo formato.
 - Imports internos de `src/` con los alias específicos de `tsconfig.json`, extensión real explícita y archivo concreto. No usar barrels ni asumir un alias genérico `@/*`. Configuración y scripts externos a Astro usan rutas compatibles con su runtime.
 - Componentes y layouts en PascalCase; módulos y assets nuevos en kebab-case; hooks React con prefijo `use`; constantes compartidas en UPPER_SNAKE_CASE. SVG con identificador PascalCase y sufijo `Icon`.
 - Nunca usar emojis en la interfaz, textos, documentación, commits ni comunicaciones del proyecto. Cuando se necesiten iconos, usar exclusivamente SVG; no sustituirlos por emojis, caracteres Unicode decorativos, fuentes de iconos o imágenes rasterizadas.
-- Páginas y endpoints en `src/pages/`, layouts en `src/layouts/`, componentes reutilizables en `src/components/` y lógica y tipos compartidos en `src/lib/`. Añadir `lib/ui/`, `lib/server/`, `lib/types/` y módulos de dominio solo cuando se necesiten.
+- Páginas y endpoints en `src/pages/`, layouts en `src/layouts/`, componentes reutilizables en `src/components/` y lógica y tipos compartidos en `src/lib/`. Añadir `lib/ui/`, `lib/server/`, `lib/types/`, `lib/i18n/` y módulos de dominio solo cuando se necesiten.
 - Centralizar todo texto propio visible, accesibilidad, SEO y mensajes en `src/lib/texts.ts`, mediante `TEXTS_GENERAL` por secciones y funciones tipadas para parámetros. En proyectos multilingües, los diccionarios sustituyen al catálogo único. Markdown editorial, contenido del usuario y respuestas de servicios mantienen su fuente propia.
 - Identidad y configuración regional en `lib/site.ts`, rutas y menús en `lib/navigation.ts`, enlaces externos en `lib/links.ts`. Enlaces con `id`, `label`, `href`; metadatos con `title`, `description`. Elegir comportamiento por ID estable, nunca por etiquetas ni posición de arrays.
 - Por defecto, los enlaces externos a otro sitio se abren con `target="_blank"` y `rel="noopener noreferrer"`. Los enlaces internos, incluidos rutas del sitio y anclas de la misma página, conservan la navegación en la misma pestaña.
 - Dominio público únicamente en `site` de `astro.config.mjs`; canónicas con `Astro.site` y endpoints con `context.site`. Mantener robots y sitemap coherentes con las rutas públicas; RSS solo si está implementado.
 - Tailwind CSS 4 mediante Vite y `src/styles/global.css`. Tokens semánticos en `@theme`; nombres nuevos en inglés por función, como `primary`, `surface` y `foreground`.
 - Priorizar siempre las clases de utilidad de Tailwind directamente en el marcado. Reutilizar sus utilidades, escalas, tokens y breakpoints antes de escribir CSS propio. Evitar valores arbitrarios como `w-[700px]` si las opciones disponibles cubren la necesidad; reservarlos para requisitos concretos que no puedan resolverse con ellas.
-- Evitar `@apply` en archivos `.css`. Cuando hagan falta reglas propias, escribir CSS vanilla con declaraciones y variables de los tokens existentes.
+- No usar `@apply` en archivos `.css`. Cuando hagan falta reglas propias, escribir CSS vanilla con declaraciones y variables de los tokens existentes.
 - Crear patrones CSS compartidos solo cuando las utilidades existentes o su composición local no cubran la necesidad. Utilidades propias de layout mediante `@utility` en el nivel superior, con nombres kebab-case por función, como `page-shell` y `section-space`; controles con estados mediante `@layer components`, como `button-primary`, `text-link` y `status-badge`. Evitar duplicar patrones y construir clases con interpolaciones parciales.
 - Estilizar tanto el campo como el desplegable de los `<select>` y los `<input list>` con `<datalist>` usados en búsquedas o filtros. Aplicar los tokens del proyecto a la tipografía, el espaciado, el contraste y los estados de foco y selección. Preferir el control nativo cuando permita aplicar ese diseño en los navegadores objetivo. Para `<select>`, comprobar el soporte de `appearance: base-select` y `::picker(select)` antes de usarlos.
 - Si el control nativo no permite estilizar el desplegable como requiere el diseño, crear o reutilizar un componente accesible. Para autocompletar una selección única mientras se escribe, usar un [combobox editable](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/). Mantener el contrato del campo, incluido si admite texto libre o exige una opción de la lista. Verificar etiqueta accesible, foco visible, navegación y selección con teclado, cierre con Escape y uso con lector de pantalla y en móvil.
@@ -65,10 +87,43 @@ No interpretar los campos pendientes como funcionalidades implementadas ni añad
 - Separar UI, dominio, validación, HTTP y acceso a datos; no concentrar todo en páginas ni componentes.
 - No importar módulos de servidor, repositorios con acceso a BD ni secretos desde código cliente, tampoco de forma indirecta.
 - Declarar variables con `env.schema` y `envField` y consumirlas con `astro:env/server` o `astro:env/client` según contexto. No sustituir ese contrato por lecturas manuales en la aplicación.
+- Validar entradas y permisos en el servidor aunque el cliente compruebe los campos. Justificar cada isla por la interacción que requiere.
 - Reutilizar validadores, tipos y contratos existentes. En los proyectos que lo incluyen, Zod se obtiene de `astro/zod`; no añadir otro paquete equivalente sin necesidad.
 - Conservar accesibilidad, estados de error, carga y vacío, responsive y limpieza de eventos durante navegación cliente.
 - No usar eyebrows ni antetítulos decorativos: etiquetas, frases breves o textos en mayúsculas colocados sobre el título de un hero, sección o tarjeta. Empezar directamente con el título y su descripción; conservar categorías, estados o breadcrumbs únicamente cuando aporten información funcional.
 - No exponer secretos ni datos personales en archivos, logs, documentación o capturas. No consultar servicios con cuota solo para comprobar documentación.
+
+## Página 404
+
+- Mantener siempre `src/pages/404.astro` adaptada a la identidad, el diseño, el tono y los idiomas del proyecto. Explicar qué ocurrió y ofrecer un enlace accesible a la portada desde la navegación centralizada.
+- Probar una URL inexistente en el entorno publicado o de vista previa. Debe mostrar la página propia con HTTP 404 y `noindex`, sin redirigir automáticamente al inicio. Comprobar que el enlace de regreso funciona con el prefijo de idioma configurado.
+
+## Pruebas
+
+- Incluir pruebas automatizadas en la misma entrega que añade o modifica comportamiento. Si falta infraestructura, proponer la configuración mínima y documentar qué queda sin cubrir y por qué.
+- Priorizar siempre `node:test` y `node:assert/strict` para pruebas unitarias y de integración. Antes de añadir otro ejecutor, justificar qué requisito no cubre Node o qué suite existente se debe conservar. Evitar duplicar suites.
+- Probar el comportamiento observable de cada cambio de lógica, incluidos casos límite y errores. Para cada corrección, añadir una prueba de regresión cuando sea reproducible. Aislar reloj, red, datos y estado compartido cuando afecten al resultado.
+- Mantener `tests/unit/` independiente de la compilación. Solo al añadir casos en `tests/integration/`, sumar al script de Node el patrón separado `"tests/integration/**/*.test.mjs"` junto a `"tests/unit/**/*.test.mjs"`, o añadir el patrón equivalente de TypeScript al include de Vitest. Nunca recorrer todo el árbol de pruebas. Usar `tests/helpers/` para soporte, `tests/helpers/register-aliases.mjs` si se requiere resolver alias y `tests/fixtures/` para datos ficticios. No contactar servicios reales.
+- En integridad, instalar con lockfile congelado y ejecutar solo las fases disponibles en orden de dependencia. Primero lint de lectura, pruebas unitarias e integración y tipos compatibles. Después compilar y verificar `dist/` con `test:site` en `tests/site/` si corresponde. Para Playwright, preparar Chromium antes de `test:e2e` en `tests/e2e/`. Mantener seguridad independiente y propagar los fallos.
+- Separar las pruebas de navegador de las unitarias. En pruebas ejecutadas directamente por Node, usar rutas relativas con extensión explícita si los alias solo los resuelve Astro.
+- Actualizar los comandos de prueba en `README.md`. Indicar al propietario cómo ejecutar la suite y qué resultado esperar. Si no se ejecutó, dejarlo explícito.
+- Si hay integración continua, mantenerla alineada con los scripts reales y el gestor fijado en el manifiesto. Comprobar los resultados de integridad y seguridad habilitados para el mismo commit antes del despliegue. No asumir que el alojamiento espera esos resultados.
+
+## Optimización de imágenes
+
+- Guardar originales locales que deban optimizarse en `src/assets/` o junto al contenido. Importarlos con `Image` o `Picture` de `astro:assets`. Reservar `public/` para archivos que deban servirse sin transformar. Conservar SVG cuando corresponda.
+- Ajustar las variantes al ancho real del componente en móvil y escritorio. Revisar `srcset` y `sizes`, elegir formatos y calidad según el peso y la fidelidad visual, y evitar descargar el original completo para una miniatura.
+- Reservar espacio con dimensiones o proporción para evitar saltos de diseño. Dar prioridad a la imagen que determina el LCP si está en la primera pantalla, evitar la carga diferida en ella y mantenerla para imágenes fuera de vista.
+- Escribir texto alternativo según la función de la imagen y traducirlo con el contenido. Usar `alt=""` para imágenes decorativas. Limitar la optimización remota a orígenes autorizados.
+- Al revisar el resultado, comprobar en móvil y escritorio la variante descargada, el peso transferido, la nitidez, los recortes y los cambios de diseño. No atribuir mejoras de rendimiento sin mediciones.
+
+## SEO e indexación
+
+- Definir un título y una descripción específicos por página pública y por idioma. Mantener un encabezado principal descriptivo, jerarquía coherente y enlaces internos rastreables.
+- Generar la canónica absoluta de cada página indexable desde `Astro.site`, con la política de barras finales del proyecto y sin parámetros de seguimiento. En i18n, enlazar con `hreflang` las traducciones equivalentes de forma recíproca, incluida la propia página.
+- Si se usa Open Graph, comprobar título, descripción, URL y, cuando exista, la URL absoluta de la imagen social. Añadir datos estructurados solo si describen contenido visible y verificable.
+- Respetar la selección independiente de RSS, sitemap y robots. No enlazar recursos ausentes. Incluir en el sitemap solo URL públicas, canónicas e indexables, y revisar también las rutas SSR. Si hay robots, anunciar el sitemap únicamente cuando exista.
+- Comprobar el HTML servido y los códigos HTTP de las rutas modificadas. Excluir de la indexación las páginas que lo requieran y proteger el contenido privado con controles de acceso.
 
 ## Documentación y entrega
 
