@@ -192,11 +192,14 @@ El propietario ejecuta estos pasos en una misma sesión de PowerShell desde `cli
 ### 1. Comprobar la cuenta y elegir la versión
 
 ```powershell
-npm whoami
-npm view @marcvspt/templates-astro versions --json
+pnpm whoami
+pnpm view @marcvspt/templates-astro versions --json
 ```
 
-Si no tienes sesión, ejecuta `npm login` y vuelve a comprobar la cuenta. En la primera publicación el paquete puede no existir todavía. Revisa `version` en [package.json](package.json) y elige una versión inédita. npm no permite reutilizar una versión ya publicada.
+Si no tienes sesión, ejecuta `pnpm login` y vuelve a comprobar la cuenta. En la primera publicación el paquete puede no existir todavía. Revisa `version` en [package.json](package.json) y elige una versión inédita. npm no permite reutilizar una versión ya publicada.
+
+> [!IMPORTANT]
+> Antes de empaquetar, confirma los cambios de la versión con `git commit` y súbelos al remoto con `git push`. Comprueba con `git status -sb` que la rama esté sincronizada y que no queden archivos modificados ni sin seguimiento en todo el repositorio, incluido `landing/`. Si hay cambios pendientes, `pnpm publish` puede detenerse con `ERR_PNPM_GIT_UNCLEAN` incluso con `--dry-run`.
 
 ### 2. Probar y empaquetar
 
@@ -216,18 +219,18 @@ Comprueba que todas las pruebas pasen. [pnpm pack](https://pnpm.io/cli/pack) eje
 pnpm --dir "$($work.FullName)" init
 pnpm --dir "$($work.FullName)" add "$tgz"
 pnpm --dir "$($work.FullName)" exec templates-astro demo --defaults --dry-run
-npm publish "$tgz" --access public --tag latest --dry-run
+pnpm publish "$tgz" --access public --tag latest --dry-run
 ```
 
 La CLI instalada debe mostrar el plan sin crear `demo/`. Revisa el nombre, la versión, el registro de npm y el acceso público en la simulación. Si cambias las fuentes, repite desde el paso 2.
 
 ### 4. Publicar y verificar
 
-Este paso [publica en npm](https://docs.npmjs.com/cli/v11/commands/npm-publish/) el mismo archivo que probaste. Completa la autenticación que solicite npm.
+Este paso publica en npm el mismo archivo que probaste. Completa la autenticación que solicite el registro.
 
 ```powershell
-npm publish "$tgz" --access public --tag latest
-npm view @marcvspt/templates-astro@latest version
+pnpm publish "$tgz" --access public --tag latest
+pnpm view @marcvspt/templates-astro@latest version
 ```
 
 Comprueba que el registro devuelva la versión elegida en el paso 1.
