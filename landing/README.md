@@ -38,4 +38,4 @@ En la portada y la 404, comprueba que por debajo de `40rem` el menú hamburguesa
 
 ## Licencia
 
-La landing se distribuye bajo la [GNU General Public License, versión 3](LICENSE) (`GPL-3.0-only`).
+La landing se distribuye bajo la [GNU General Public License, versión 3](../LICENSE) (`GPL-3.0-only`).

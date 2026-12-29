@@ -173,7 +173,9 @@ No hay alojamiento ni despliegue confirmado de esta biblioteca. Sus cambios no a
 
 ## Licencia
 
-La biblioteca no tiene un archivo de licencia propio. La CLI permite elegir una licencia SPDX, declarar `UNLICENSED` u omitir la declaración con `none` (opción inicial). Los textos de ejemplo no definen la licencia de esta biblioteca.
+La biblioteca y la landing comparten la [GNU General Public License, versión 3](LICENSE). La CLI incluye [una copia](cli/LICENSE) en el paquete de npm.
+
+Para el proyecto generado, la CLI permite elegir una licencia SPDX, declarar `UNLICENSED` u omitir la declaración con `none` (opción inicial).
 
 ## Límites de solicitudes
 
