@@ -109,6 +109,24 @@ import '@/styles/global.css';
 - En configuración o scripts ejecutados fuera de Astro, usar rutas compatibles con su runtime; no asumir que Node interpreta los alias de TypeScript.
 - Respetar exactamente las mayúsculas: producción puede tener un sistema de archivos sensible a ellas.
 
+## Variables de entorno de Astro
+
+Si una función de servidor necesita una clave privada, incorpora el campo a la configuración existente en `astro.config.mjs`. Este ejemplo solo se aplica cuando existe ese consumidor.
+
+```js
+import { defineConfig, envField } from 'astro/config';
+
+export default defineConfig({
+  env: {
+    schema: {
+      API_KEY: envField.string({ context: 'server', access: 'secret', min: 1 }),
+    },
+  },
+});
+```
+
+En el módulo de servidor, usa `import { API_KEY } from 'astro:env/server'`. Reserva `astro:env/client` para campos con `context: 'client'` y `access: 'public'`. Documenta la variable en el README y usa un valor ficticio en `.env.example`.
+
 ## Textos: una fuente de verdad
 
 Para proyectos de un idioma, **todo texto propio visible se define en `src/lib/texts.ts`**: títulos, párrafos, botones, navegación, `aria-label`, `alt`, placeholders, validaciones, carga, vacío, errores y metadatos. Las páginas y componentes solo lo consumen.

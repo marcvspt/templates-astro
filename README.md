@@ -25,6 +25,10 @@ Al terminar, el asistente te ofrece elegir skills con AutoSkills de midudev e in
 
 Consulta los [perfiles y ejemplos](cli/README.md). Para distribuir una nueva versión de `@marcvspt/templates-astro`, sigue la guía para [publicar la CLI manualmente en npm](cli/README.md#publicar-la-cli-manualmente-en-npm). La [landing del paquete](landing/README.md) se desarrolla y despliega por separado en `landing/`.
 
+En cada proyecto, ya sea generado o adoptado manualmente, verifica que `NODE_ENV` corresponda al entorno. Los flags `DEV_*` son opcionales y la plantilla no activa ninguno. Declara las variables de aplicación en `env.schema` con `envField` de `astro/config` y consúmelas desde `astro:env/server` o `astro:env/client`. Consulta [Variables de entorno](markdown/README.base.md#variables-de-entorno) y el [ejemplo de la landing](landing/README.md#variables-de-entorno).
+
+La CLI y los scripts independientes usan las [API nativas de Node.js](https://nodejs.org/api/environment_variables.html) para gestionar el entorno. Si necesitan cargar un archivo, usa `--env-file` o `process.loadEnvFile()`.
+
 ## Organización
 
 ```text

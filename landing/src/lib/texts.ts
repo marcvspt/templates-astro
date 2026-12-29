@@ -2,6 +2,7 @@ export const texts = {
   skip: 'Saltar al contenido',
   docs: 'Documentación',
   nav: 'Enlaces del proyecto',
+  menu: 'Menú del proyecto',
   licenseIntro: 'Este proyecto está licenciado bajo los términos de la',
   licenseName: 'GNU General Public License v3.0',
   intro: 'Crea tu proyecto Astro con TypeScript estricto y Tailwind CSS. Elige el resto desde tu terminal.',

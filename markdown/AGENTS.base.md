@@ -53,6 +53,11 @@ No interpretar los campos pendientes como funcionalidades implementadas ni añad
 - Incluir únicamente scripts implementados. Ordenar `dev`, `build`, `preview`, `start`, `check`, `lint`, `lint:fix`, `format`, `format:check`, `test`, `test:site`, `test:e2e`, `db:seed:dev`, `db:seed:prod`, `db:seed:key`, operaciones agrupadas por ámbito y finalmente `astro`.
 - Distinguir desarrollo, compilación, vista previa y arranque de producción. Separar tipos de compilación. Mantener el mismo alcance en cada pareja de lint y formato. Solo `lint:fix` y `format` escriben correcciones y quedan fuera de CI. Actualizar README y revisar CI con cada cambio de script.
 
+## Variables de entorno
+
+- Exigir `NODE_ENV` en cada proyecto. Comprobar que corresponda a la tarea en desarrollo (`development`), pruebas (`test`) y producción (`production`). Reservar `NODE_VERSION` para ajustes manuales del alojamiento cuando sean necesarios.
+- Añadir flags `DEV_*` solo si existe una función de desarrollo que los consuma. Documentar cada flag en el README y dejarlo desactivado por defecto. Exigir tanto `NODE_ENV=development` como el valor literal `true` del flag. Probar que la función permanezca desactivada en producción incluso con el flag activo.
+
 ## Si el proyecto incorpora una base de datos
 
 - Para inicializar una base vacía, aplicar `db/schemas/NN-name.sql` en orden numérico determinista. Mantener `db/seed.js` como entrada ESM y separar datos auxiliares en `db/seeds/` solo cuando crezcan. Inicializar una base vacía y migrar una existente son operaciones distintas. Para actualizar producción rige la entrega de SQL exclusivamente en el chat.
@@ -71,6 +76,7 @@ No interpretar los campos pendientes como funcionalidades implementadas ni añad
 - Páginas y endpoints en `src/pages/`, layouts en `src/layouts/`, componentes reutilizables en `src/components/` y lógica y tipos compartidos en `src/lib/`. Añadir `lib/ui/`, `lib/server/`, `lib/types/`, `lib/i18n/` y módulos de dominio solo cuando se necesiten.
 - Centralizar todo texto propio visible, accesibilidad, SEO y mensajes en `src/lib/texts.ts`, mediante `TEXTS_GENERAL` por secciones y funciones tipadas para parámetros. En proyectos multilingües, los diccionarios sustituyen al catálogo único. Markdown editorial, contenido del usuario y respuestas de servicios mantienen su fuente propia.
 - Identidad y configuración regional en `lib/site.ts`, rutas y menús en `lib/navigation.ts`, enlaces externos en `lib/links.ts`. Enlaces con `id`, `label`, `href`; metadatos con `title`, `description`. Elegir comportamiento por ID estable, nunca por etiquetas ni posición de arrays.
+- En la barra de navegación principal, usar un menú hamburguesa en móvil y mostrar los mismos enlaces en escritorio. Dar al control un nombre accesible, indicar su estado abierto o cerrado y mantener el foco visible. Permitir cerrar con Escape y devolver el foco al control. Comprobar que los enlaces sean accesibles sin JavaScript.
 - Por defecto, los enlaces externos a otro sitio se abren con `target="_blank"` y `rel="noopener noreferrer"`. Los enlaces internos, incluidos rutas del sitio y anclas de la misma página, conservan la navegación en la misma pestaña.
 - Dominio público únicamente en `site` de `astro.config.mjs`; canónicas con `Astro.site` y endpoints con `context.site`. Mantener robots y sitemap coherentes con las rutas públicas; RSS solo si está implementado.
 - Tailwind CSS 4 mediante Vite y `src/styles/global.css`. Tokens semánticos en `@theme`; nombres nuevos en inglés por función, como `primary`, `surface` y `foreground`.
@@ -86,7 +92,10 @@ No interpretar los campos pendientes como funcionalidades implementadas ni añad
 - Añadir React e hidratación solo si la interacción necesita ese modelo. Mantener APIs del navegador fuera de la ejecución SSR.
 - Separar UI, dominio, validación, HTTP y acceso a datos; no concentrar todo en páginas ni componentes.
 - No importar módulos de servidor, repositorios con acceso a BD ni secretos desde código cliente, tampoco de forma indirecta.
-- Declarar variables con `env.schema` y `envField` y consumirlas con `astro:env/server` o `astro:env/client` según contexto. No sustituir ese contrato por lecturas manuales en la aplicación.
+- Declarar cada variable de aplicación en `env.schema` de `astro.config.mjs` con `envField` de `astro/config`. Definir tipo, contexto, acceso, validación y obligatoriedad. Actualizar el README y `.env.example` sin valores reales.
+- Importar las variables de servidor desde `astro:env/server`, incluidos los secretos. Reservar `astro:env/client` para datos públicos que necesite el navegador. No leer variables propias con `process.env` ni `import.meta.env` en la aplicación.
+- Si la configuración necesita una variable antes de cargar los módulos virtuales, limitar la lectura del entorno del proceso a `astro.config.mjs`, validar con el mismo campo del esquema y documentar el motivo.
+- En scripts y herramientas de Node.js fuera de Astro, usar `process.env`. Si hace falta cargar un archivo, usar `--env-file` o `process.loadEnvFile()` de Node.js. Validar los valores antes de usarlos.
 - Validar entradas y permisos en el servidor aunque el cliente compruebe los campos. Justificar cada isla por la interacción que requiere.
 - Reutilizar validadores, tipos y contratos existentes. En los proyectos que lo incluyen, Zod se obtiene de `astro/zod`; no añadir otro paquete equivalente sin necesidad.
 - Conservar accesibilidad, estados de error, carga y vacío, responsive y limpieza de eventos durante navegación cliente.

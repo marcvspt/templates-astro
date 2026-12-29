@@ -75,6 +75,7 @@ function documents(files, o, pkg, routes) {
     '',
     '### Comandos disponibles', '', 'Ejecuta `pnpm install` desde la raíz y conserva el lockfile generado.', '', scripts,
     ...(pkg.scripts['test:e2e'] ? ['', 'Antes de la prueba de navegador ejecuta `pnpm exec playwright install chromium`.'] : []),
+    '', section('### Variables de entorno'),
     '', section('### Skills del proyecto'),
     '', section('### Pruebas'),
     ...(pkg.scripts.test ? ['', 'Ejecuta `pnpm run test` con ' + (o.dev.includes('node:test') ? '`node:test`.' : 'Vitest.')]
@@ -92,6 +93,7 @@ function documents(files, o, pkg, routes) {
       dark: 'Tema oscuro según las preferencias del sistema.',
       'open-graph': 'Metadatos Open Graph en el layout.', mdx: 'Integración MDX.',
     })[item]),
+    '', section('### Navegación móvil'),
     '', section('## Imágenes y SEO'),
     ...rateGuide(o),
     ...workflowGuide(o, pkg),

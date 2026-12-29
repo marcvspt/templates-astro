@@ -92,9 +92,15 @@ Usa otro ejecutor solo si hay una necesidad concreta o una suite existente que l
 
 ### Variables de entorno
 
-{{STATE_NO_VARIABLES_OR_DOCUMENT_NAMES_CONTEXT_REQUIRED_STATUS_AND_PURPOSE}}
+`NODE_ENV` es obligatorio. Usa `NODE_ENV=development` para el desarrollo local, `NODE_ENV=test` para las pruebas y `NODE_ENV=production` para compilar y servir la versión de producción. Si la herramienta ya establece el valor adecuado, no hace falta duplicarlo.
 
-Si existen, declara las variables de la aplicación con el esquema de entorno de Astro y documenta ejemplos sin secretos en `.env.example`. Los secretos se consumen desde `astro:env/server`; los valores públicos, desde `astro:env/client`. No publiques `.env` ni credenciales reales.
+Los flags `DEV_*` son opcionales. El proyecto no incluye ninguno por defecto. Por ejemplo, si se implementa una vista de borradores, solo se habilita cuando coinciden `NODE_ENV=development` y `DEV_DRAFTS=true`. Si falta cualquiera de los dos valores o el flag tiene otro valor, la vista queda desactivada.
+
+Declara cada variable de la aplicación en `env.schema` de `astro.config.mjs` con `envField` de `astro/config`. Define su tipo, contexto, acceso, restricciones y si es obligatoria. Documenta su propósito y añade valores ficticios a `.env.example`. No publiques `.env` ni credenciales reales.
+
+Importa las variables de servidor desde `astro:env/server`, incluidos los secretos. Usa `astro:env/client` solo para datos públicos necesarios en el navegador. Evita leer variables propias con `process.env` o `import.meta.env` en la aplicación. Si la configuración necesita un valor antes de cargar los módulos virtuales, valida el entorno del proceso con el mismo campo del esquema y documenta esa lectura.
+
+Para scripts independientes de Node.js, usa `process.env` y valida los valores que recibas. Si necesitas cargar un archivo, puedes usar `node --env-file=.env script.mjs` o `process.loadEnvFile()` al inicio del script.
 
 ## Organización
 
@@ -128,6 +134,10 @@ Los módulos de servidor, UI, dominio, contenido e idiomas se añaden cuando se 
 - **Imports internos:** alias definidos en `tsconfig.json`, extensión explícita y archivo concreto.
 
 {{CONTENT_COLLECTION_WORKFLOW_IF_IMPLEMENTED_OR_REMOVE}}
+
+### Navegación móvil
+
+Si el proyecto incluye una barra de navegación, agrupa los enlaces en un menú hamburguesa en móvil y muéstralos en línea en escritorio. Comprueba que se pueda abrir y cerrar con teclado y pantalla táctil, que Escape devuelva el foco al control y que los enlaces sigan disponibles sin JavaScript.
 
 ## Imágenes y SEO
 
