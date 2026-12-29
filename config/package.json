@@ -4,8 +4,9 @@
   "private": true,
   "description": "Base de proyecto Astro con TypeScript y Tailwind CSS",
   "type": "module",
+  "packageManager": "pnpm@10.26.0",
   "engines": {
-    "node": ">=24.0.0",
+    "node": ">=26.0.0",
     "pnpm": ">=10.26.0"
   },
   "scripts": {
@@ -15,9 +16,12 @@
     "astro": "astro"
   },
   "dependencies": {
-    "@astrojs/sitemap": "3.7.4",
-    "@tailwindcss/vite": "4.3.3",
-    "astro": "7.4.2",
-    "tailwindcss": "4.3.3"
+    "@astrojs/sitemap": "3.7.8",
+    "@tailwindcss/vite": "4.3.5",
+    "astro": "7.5.4",
+    "tailwindcss": "4.3.5"
+  },
+  "devDependencies": {
+    "typescript": "7.1.2"
   }
 }

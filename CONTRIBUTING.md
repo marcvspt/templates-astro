@@ -8,9 +8,9 @@ Esta guía regula los cambios en la biblioteca. Su alcance y contenido están en
 2. Lee los archivos relacionados y sus consumidores. Conserva el trabajo previo del propietario.
 3. Mantén cada cambio centrado en un objetivo; evita incorporar herramientas o capacidades opcionales sin necesidad.
 4. Actualiza las referencias, la tabla de adopción y la documentación afectada en la misma tarea.
-5. Si se trabaja en un repositorio Git propio, utiliza una rama enfocada. Las ramas creadas por Codex usan `codex/` salvo indicación distinta.
+5. El agente trabaja en la rama actual y deja la creación de ramas al propietario.
 
-Todos los nombres de archivo se escriben en inglés. La documentación, los textos propios del ejemplo y los commits se redactan en español, sin emojis.
+Los nombres de páginas y archivos deben estar siempre en inglés. La documentación, los textos propios del ejemplo y los commits se redactan en español, sin emojis.
 
 ## Qué pertenece a cada documento
 
@@ -18,6 +18,7 @@ Todos los nombres de archivo se escriben en inglés. La documentación, los text
 - `AGENTS.md`: contexto y reglas para mantenerla con agentes.
 - `CONTRIBUTING.md`: contribución, verificación y commits de la biblioteca.
 - `markdown/*.base.md`: documentación reutilizable y referencias para el arranque del destino.
+- `cli/`: paquete npm independiente, interfaz de terminal, generadores y empaquetado. Consulta [su guía](cli/README.md) antes de cambiar la selección de archivos o dependencias.
 - `config/` y `src/`: configuraciones y código de ejemplo, que conservan sus rutas finales al copiarse según el README.
 
 Las instrucciones finales del producto se adaptan desde las tres plantillas correspondientes. Sigue [markdown/GUIDE.base.md](markdown/GUIDE.base.md) para su renombrado y limpieza. No mezcles instrucciones operativas de la biblioteca con funcionalidades del futuro producto.
@@ -27,12 +28,15 @@ Las instrucciones finales del producto se adaptan desde las tres plantillas corr
 | Cambio | Revisión requerida aquí |
 | --- | --- |
 | Documentación | Enlaces locales, nombres de archivo, referencias, bloques Markdown, espacios finales y coherencia con los ejemplos. |
+| CLI | Revisar sintaxis, ayuda, simulación, imports y contenido por perfil. Comprobar las ocho selecciones de RSS, sitemap y robots. El propietario verifica el paquete y los proyectos generados antes de publicar. |
 | Renombrado de plantillas | Inventario, enlaces entrantes y salientes, nombres finales y procedimiento de adopción. |
 | Código de ejemplo | Imports y consumidores, alias, tipos por inspección, textos y configuración relacionada. |
 | Configuración | Sintaxis aplicable, coherencia entre archivos y compatibilidad documentada en fuentes oficiales. |
 | Paquetes o perfiles de arranque | Separación entre requisitos mínimos, versiones históricas y combinaciones comprobadas; ausencia de dependencias opcionales impuestas. |
 
-La biblioteca no tiene scripts propios de test, lint, check ni build. Los scripts de `config/package.json` son parte de la plantilla del destino. Revisar su JSON y su coherencia con las configuraciones; no instalar una aplicación aquí ni en `config/` para validar los ejemplos o generar un lockfile.
+Priorizar `node:test` y `node:assert/strict` para pruebas unitarias y de integración. Añadir cobertura de casos límite, errores y regresiones. El propietario ejecuta `pnpm run test` desde `cli/`. Los scripts de `config/package.json` pertenecen al destino. Revisar su JSON y su coherencia con las configuraciones sin instalar una aplicación aquí ni en `config/` ni generar un lockfile.
+
+Para cambios de la CLI, revisa el plan desde la raíz con `node ./cli/src/index.mjs demo --defaults --dry-run`. Comprueba el orden del manifiesto con y sin integridad, el aislamiento de las suites y las rutas de sus imports. Contrasta README y CI con los scripts reales de cada perfil, incluidos los que omiten herramientas, proveedor o AGENTS. Para la sobrescritura, comprobar detección de Astro, confirmación, simulación, copia de seguridad y conservación de archivos ajenos en destinos temporales. Revisa también archivos sin seguimiento, que quedan fuera del diff habitual.
 
 Para comprobar compilación o comportamiento, el propietario prepara un proyecto destino con las versiones y el perfil elegidos y ejecuta sus comandos reales. La revisión de UI incluye móvil, escritorio, teclado, foco, metadatos y rutas afectadas. Un build no sustituye la comprobación de tipos ni la revisión visual.
 

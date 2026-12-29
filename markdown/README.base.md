@@ -16,7 +16,7 @@
 | Capa | Implementación |
 | --- | --- |
 | Framework | Astro; versiones exactas en `package.json` y `pnpm-lock.yaml`. |
-| Lenguaje | TypeScript con la configuración estricta de Astro. |
+| Lenguaje | TypeScript 7.1.2 con la configuración estricta de Astro. |
 | Estilos | Tailwind CSS 4 mediante `@tailwindcss/vite`. |
 | Renderizado | {{STATIC_OR_SERVER_AND_PRERENDERED_ROUTES}} |
 | Interactividad | {{NATIVE_SCRIPTS_OR_REACT_ISLANDS}} |
@@ -27,10 +27,15 @@ Documenta aquí la elección de paquetes y el perfil real del proyecto. No deduc
 
 ## Desarrollo local
 
+### Compatibilidad de TypeScript
+
+> [!WARNING]
+> **TypeScript 7 y Astro Check.** [`@astrojs/check` 0.9.12](https://registry.npmjs.org/@astrojs/check/0.9.12) aún no admite TypeScript 7. Por eso el perfil predeterminado omite `astro check` en local y en CI. Un build correcto no garantiza la comprobación de tipos de los archivos `.astro`.
+
 ### Requisitos
 
-- Node.js {{NODE_REQUIREMENT}}; mantenerlo sincronizado con `engines.node`.
-- pnpm {{PNPM_VERSION}}; fijar la versión elegida en `packageManager` de `package.json`. Si se conserva `allowBuilds` en `pnpm-workspace.yaml`, requiere pnpm 10.26.0 o posterior.
+- Node.js 26 o posterior; mantenerlo sincronizado con `engines.node`.
+- pnpm 10.26.0 por defecto. Fijar la versión elegida en `packageManager` de `package.json`. Si se conserva `allowBuilds` en `pnpm-workspace.yaml`, requiere pnpm 10.26.0 o posterior.
 - {{EXTERNAL_DEVELOPMENT_SERVICES_OR_REMOVE}}
 
 Ejecuta desde la raíz del repositorio:
@@ -49,6 +54,30 @@ pnpm run preview
 
 Cuando trabajes con una IA, el propietario ejecuta las instalaciones y los comandos del proyecto. La IA prepara los cambios, indica los comandos necesarios y revisa los resultados compartidos, según [AGENTS.base.md](AGENTS.base.md).
 
+### Skills del proyecto
+
+Al preparar cada proyecto, el propietario debe ejecutar desde la raíz:
+
+```sh
+pnpx autoskills
+```
+
+Revisa las recomendaciones de [AutoSkills](https://github.com/midudev/autoskills) y elige las que correspondan al proyecto. Incluye siempre [`security-audit` de Cloudflare](https://github.com/cloudflare/security-audit-skill), incluso en sitios estáticos y aunque uses otro proveedor de alojamiento. Si no aparece entre las recomendaciones o falta en el proyecto, instálala desde la misma carpeta:
+
+```sh
+pnpx skills add cloudflare/security-audit-skill --skill security-audit
+```
+
+Comprueba que el agente reconoce `security-audit` al iniciar una sesión nueva. Instalar la skill no ejecuta una auditoría.
+
+### Pruebas
+
+Añade o actualiza pruebas automatizadas con cada cambio de comportamiento. Prioriza [`node:test`](https://nodejs.org/docs/latest-v26.x/api/test.html) con `node:assert/strict` para las pruebas unitarias y de integración. Cubre el comportamiento esperado, los límites y los errores. Al corregir un defecto, añade una prueba que lo reproduzca y comprueba que pasa con la corrección.
+
+Usa otro ejecutor solo si hay una necesidad concreta o una suite existente que lo justifique. Las pruebas de navegador complementan las unitarias. Mantén las pruebas independientes del orden de ejecución y de servicios externos reales.
+
+<!-- Describe las suites que existen, sus rutas y sus requisitos. Separa lógica, revisión del build y navegador. -->
+
 ### Comandos disponibles
 
 <!-- Mantener solo scripts realmente presentes en package.json. -->
@@ -59,6 +88,7 @@ Cuando trabajes con una IA, el propietario ejecuta las instalaciones y los coman
 | `pnpm run dev` | Desarrollo local. |
 | `pnpm run build` | Compilación de producción. |
 | `pnpm run preview` | Previsualización del último build. |
+| `pnpm run astro` | Acceso a la CLI de Astro. |
 
 ### Variables de entorno
 
@@ -99,11 +129,23 @@ Los módulos de servidor, UI, dominio, contenido e idiomas se añaden cuando se 
 
 {{CONTENT_COLLECTION_WORKFLOW_IF_IMPLEMENTED_OR_REMOVE}}
 
+## Imágenes y SEO
+
+Mantén `src/pages/404.astro` adaptada al diseño, el tono y los idiomas del proyecto. Abre una URL inexistente y comprueba que devuelve HTTP 404, incluye `noindex` y permite volver a la portada correcta con el teclado. Repite la comprobación en el alojamiento final.
+
+Para imágenes locales, usa [`Image` o `Picture` de Astro](https://docs.astro.build/en/guides/images/) y ajusta las variantes al tamaño de visualización. Define el texto alternativo y reserva espacio para evitar saltos. Comprueba en móvil y escritorio el peso descargado y evita la carga diferida de la imagen principal visible al abrir la página.
+
+Revisa el título, la descripción y la URL canónica de cada página indexable en el HTML servido. Si hay traducciones, comprueba los enlaces recíprocos entre versiones equivalentes. Verifica los metadatos sociales y los recursos de rastreo que estén habilitados.
+
 ## SEO y rastreo
 
 {{DESCRIBE_ONLY_IMPLEMENTED_CANONICAL_METADATA_ROBOTS_SITEMAP_AND_OPTIONAL_RSS}}
 
 Si se adopta la base de esta biblioteca, `/robots.txt` permite el rastreo y anuncia `/sitemap-index.xml`, generado por `@astrojs/sitemap` durante el build. Comprobar su cobertura en rutas dinámicas SSR. RSS requiere una implementación independiente; no se obtiene por instalar sitemap.
+
+## Límites de solicitudes
+
+Si el proyecto necesita límites, usa `rate-limiter-flexible` en la aplicación. Solo se delegan al alojamiento por indicación expresa del propietario. Documenta las rutas afectadas, la identidad del cliente, la cuota, la ventana y si el contador se comparte entre instancias. Verifica que el exceso devuelva HTTP 429 con `Retry-After` y que otro cliente conserve su cuota.
 
 ## Verificación
 
@@ -121,9 +163,11 @@ El build no sustituye pruebas de tipos, lint, comportamiento ni validación visu
 
 ## Despliegue
 
+Si hay integración continua, documenta los controles habilitados, el runner y los resultados exigidos para el commit que se va a publicar. Comprueba que el proveedor de despliegue espere a que pasen.
+
 {{CONFIRMED_ENVIRONMENT_BUILD_COMMAND_OUTPUT_DIRECTORY_RUNTIME_ENV_AND_RELEASE_FLOW}}
 
-No confundir el preview local con el servidor de producción. En SSR con Node standalone, documentar el comando de inicio y las variables del runtime. Si la operación necesita una guía extensa, crear `DEPLOY.md` y enlazarla aquí.
+No confundir el preview local con el servidor de producción. En SSR con Node standalone, documentar el comando de inicio y las variables del runtime. Si la operación necesita una guía extensa, crear `docs/DEPLOY.md` y enlazarla aquí.
 
 ## Colaboración
 
@@ -133,5 +177,5 @@ Consulta [CONTRIBUTING.base.md](CONTRIBUTING.base.md) para contribuciones y comm
 
 {{LICENSE_NAME_AND_LINK_IF_LICENSE_FILE_EXISTS}}
 
-Elegir la licencia del proyecto explícitamente y mantener su identificador coherente con `package.json`; no heredar una licencia solo por copiar esta plantilla.
+Al adoptar, sustituye esta nota por la decisión del proyecto. Para una licencia SPDX, enlaza `LICENSE` y usa el mismo identificador en `package.json`. Con `UNLICENSED`, declara ese valor en el manifiesto. Con `none`, omite el campo `license`. No heredes la licencia de la herramienta.
 

@@ -35,7 +35,17 @@ src/
   data/<collection>/            Contenido editorial Markdown, si existe
   styles/global.css             Tailwind, tokens, utilidades y clases compartidas
   content.config.ts             Colecciones y sus esquemas, si existen
-db/schemas/                     SQL por módulo, únicamente si hay BD
+docs/                           Procedimientos extensos, si existen
+scripts/astro/                  Auxiliares de compilación
+scripts/email/                  Operaciones de correo explícitas
+db/schemas/01-core.sql          Primer esquema para una BD vacía
+db/seed.js                      Entrada ESM si hay datos iniciales
+tests/unit/normalize-path.test.mjs
+tests/integration/catalog.test.mjs
+tests/helpers/register-aliases.mjs
+tests/fixtures/catalog.json
+tests/site/site.test.mjs
+tests/e2e/home.spec.ts
 ```
 
 Este árbol es una guía de ubicación, no una obligación de crear carpetas vacías. Un sitio pequeño puede mantener sus componentes directamente en `components/`.
@@ -45,10 +55,16 @@ Este árbol es una guía de ubicación, no una obligación de crear carpetas vac
 - `server/` no se importa desde el navegador. Los repositorios de `modules/` que acceden a BD también son exclusivos de servidor, aunque no estén bajo esa carpeta.
 - No crear `scripts/`, `sections/`, `utils/` o carpetas paralelas para duplicar responsabilidades de `lib/ui/`, `components/` o `lib/`.
 
+Por ejemplo, una función pura de rutas se prueba en `unit/`. Una lectura del catálogo con datos ficticios puede ir en `integration/`. Para incluir ambas suites en Node cuando existan, usar `node --test "tests/unit/**/*.test.mjs" "tests/integration/**/*.test.mjs"`. En Vitest, ampliar `include` con `tests/integration/**/*.test.ts` solo al crear esos casos. La comprobación del HTML compilado y la interacción en navegador tienen entradas independientes.
+
 ## Nombres y contratos
+
+Los nombres de páginas y archivos deben estar siempre en inglés, independientemente del idioma del contenido. Por ejemplo, usar `about.astro` y `contact.astro`; los títulos y las etiquetas visibles siguen el idioma del producto. Conservar la sintaxis especial de Astro indicada más abajo.
 
 | Elemento | Convención para proyectos nuevos | Ejemplo |
 | --- | --- | --- |
+| Rutas internas, incluidas las dinámicas | Inglés, siempre en minúsculas y con guiones entre palabras (kebab-case). | `/privacy-policy` |
+| Slug de un post | Español o inglés, siempre en minúsculas y en kebab-case. La excepción de idioma solo se aplica al slug. | `/blog/seguridad-web` o `/blog/web-security` |
 | Componentes y layouts | PascalCase | `EventCard.astro`, `BaseLayout.astro`. |
 | Módulos, carpetas y assets nuevos | Inglés y kebab-case | `status-messages.ts`, `arrow-right.svg`. |
 | Hooks React | `use` + PascalCase | `useClickOutside.ts`. |

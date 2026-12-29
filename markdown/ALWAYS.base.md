@@ -9,8 +9,8 @@ Esta referencia reúne decisiones y paquetes de arranque. “Siempre” signific
 | Decisión | Estándar |
 | --- | --- |
 | Gestor | pnpm 10.26.0 o posterior para el ejemplo con `allowBuilds`; fijar la versión exacta y conservar lockfile y configuración. |
-| Node | `>=24.0.0`, declarado en el manifiesto base. Revisar si un cambio de versiones exige otro requisito. |
-| Framework | Astro con TypeScript estricto. |
+| Node | `>=26.0.0`, declarado en el manifiesto base. Revisar si un cambio de versiones exige otro requisito. |
+| Framework | Astro con TypeScript 7.1.2 estricto por defecto. |
 | Estilos | Tailwind CSS 4 con `tailwindcss` y `@tailwindcss/vite`. |
 | SEO público | `@astrojs/sitemap`, `site`, canónicas y endpoint `robots.txt.ts`. Es el estándar de esta base para sitios públicos. |
 | Dependencias | Versiones exactas en [package.json](../config/package.json). Usar `--save-exact` al añadir paquetes. |
@@ -38,7 +38,7 @@ Para un proyecto nuevo, copia y adapta primero el [manifiesto base](../config/pa
 pnpm install
 ```
 
-El manifiesto fija las versiones directas de la base actual; pnpm genera el lockfile para resolver y conservar las transitivas. Sus versiones se tomaron de los cuatro manifiestos locales disponibles durante la preparación del archivo; esta biblioteca no ha instalado ni compilado la combinación.
+El manifiesto fija las versiones directas de la base actual; pnpm genera el lockfile para resolver y conservar las transitivas. Antes de adoptar, comprobar en npm la versión estable de cada dependencia directa y revisar sus requisitos. La CLI realiza la consulta al crear un proyecto. Solo se genera TypeScript 7.
 
 La combinación observada en el análisis original del **14 de octubre de 2026** es distinta de la del manifiesto actual. Solo para reproducir aquella referencia histórica, usar en su lugar:
 
@@ -60,13 +60,17 @@ Los comandos sin versión explícita requieren revisar compatibilidad al ejecuta
 | SSR en Netlify | `pnpm add --save-exact @astrojs/netlify` | `output: 'server'` y `adapter: netlify()`. |
 | SSR en Node propio | `pnpm add --save-exact @astrojs/node` | `output: 'server'` y `adapter: node({ mode: 'standalone' })`; documentar inicio de producción. |
 | Islas React | `pnpm add --save-exact @astrojs/react react react-dom` | Registrar `react()` en integraciones. |
-| Comprobación de tipos | `pnpm add -D --save-exact @astrojs/check typescript` | Registrar `"check": "astro check"` y ejecutarlo desde el destino. |
+| Comprobación de tipos | Revisar primero los requisitos de `@astrojs/check`. La CLI conserva TypeScript 7 en todos los perfiles. | Omitir `astro check` con TypeScript 7. Consultar las [excepciones de compatibilidad](../cli/README.md). |
+| Pruebas unitarias y de integración | Priorizar [`node:test`](https://nodejs.org/docs/latest-v26.x/api/test.html) y `node:assert/strict`, incluidos en Node. | Con pruebas unitarias en `tests/unit/`, configurar `node --test "tests/unit/**/*.test.mjs"` como script `test`. Reservar otros ejecutores para necesidades específicas. |
+| Vitest | Elegirlo explícitamente como alternativa para lógica. | Limitar `include` a `tests/unit/**/*.test.ts` y ampliar solo con integración real. |
+| Navegador | Playwright y Chromium si se necesitan. | Separar `test:e2e` de la comprobación de salida `test:site`. |
+| Lint y formato | ESLint y Prettier son independientes. | Usar `lint` y `format:check` para lectura. Reservar `lint:fix` y `format` para cambios locales. |
 | Tipos React | `pnpm add -D --save-exact @types/react @types/react-dom` | Añadir `jsx: 'react-jsx'` y `jsxImportSource: 'react'` a `compilerOptions`. |
 | Markdown con estilos de lectura | `pnpm add -D --save-exact @tailwindcss/typography` | `@plugin '@tailwindcss/typography';` en CSS y clases `prose` en el consumidor. |
 | RSS con contenido público periódico | `pnpm add --save-exact @astrojs/rss` | Implementar `src/pages/rss.xml.ts`; no se registra como integración `rss()` en Astro. |
 | SVG como componentes React | `pnpm add -D --save-exact vite-plugin-svgr` | Registrar el plugin, sus tipos e importar `.svg?react`. SVG en Astro no requiere este plugin. |
 | Correo SMTP | `pnpm add --save-exact nodemailer` y `pnpm add -D --save-exact @types/nodemailer` | Transporte solo en servidor y variables secretas. |
-| Límites de solicitudes | `pnpm add --save-exact rate-limiter-flexible` | Definir identidad, ventana, 429 y persistencia; memoria es por proceso. |
+| Límites de solicitudes | `pnpm add --save-exact rate-limiter-flexible` | Aplicar en la aplicación salvo petición explícita de usar el alojamiento. Definir identidad, cuota, ventana y respuesta 429 con `Retry-After`. La memoria es por instancia. |
 | Autenticación con Clerk | `pnpm add --save-exact @clerk/astro` | Integración, middleware, variables y rutas protegidas. Añadir `@clerk/localizations` si se usan traducciones. |
 | Turso/libSQL | `pnpm add --save-exact @libsql/client` | Cliente de servidor y repositorios con autorización y SQL parametrizado. |
 | Markdown progresivo de IA | `pnpm add --save-exact streamdown` | Solo para un flujo que lo necesite, como CyberThreat AI. |
@@ -78,11 +82,13 @@ No instalar React para una landing que se resuelve con Astro y scripts nativos, 
 [config/package.json](../config/package.json) es la fuente de verdad de los paquetes y scripts de la base. Contiene:
 
 - `type: module`, nombre genérico, versión `0.0.0` y `private: true`.
-- Node `>=24.0.0` y pnpm `>=10.26.0`.
+- Node `>=26.0.0` y pnpm `>=10.26.0`.
 - Scripts `dev`, `build`, `preview` y `astro`.
 - Astro, Tailwind CSS, su plugin Vite y sitemap con versiones exactas.
 
-Adapta la identidad al producto y añade `packageManager` con la versión exacta de pnpm elegida. En un proyecto existente, fusiona los cambios sin reemplazar sus scripts, dependencias o configuración. Las librerías opcionales de la tabla anterior no forman parte del manifiesto base.
+La base manual y la simulación de la [CLI](../cli/README.md#validación-y-distribución) comparten la misma versión de referencia de Astro. La creación consulta las versiones estables y guarda números exactos en el destino.
+
+Adapta la identidad al producto y ajusta `packageManager` si eliges otra versión de pnpm distinta de `pnpm@10.26.0`. En un proyecto existente, fusiona los cambios sin reemplazar sus scripts, dependencias o configuración. Las librerías opcionales de la tabla anterior no forman parte del manifiesto base.
 
 `allowBuilds` está disponible desde pnpm 10.26.0 y autoriza o deniega scripts de dependencias. El ejemplo de [pnpm-workspace.yaml](../config/pnpm-workspace.yaml) incluye `esbuild` y `sharp`; conservar únicamente las entradas necesarias para las dependencias elegidas. No combinar esa configuración con listas antiguas de permisos ni permitir todos los scripts por defecto. Referencia: [allowBuilds en pnpm 10](https://pnpm.io/10.x/settings#allowbuilds).
 

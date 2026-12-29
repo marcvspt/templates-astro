@@ -6,6 +6,8 @@ Este documento, `ALWAYS.base.md`, `CONVENTIONS.base.md` y `ANALYSIS.base.md` se 
 
 ## Preparar el destino
 
+Para un proyecto nuevo, el [asistente de terminal](../cli/README.md) automatiza la selección y copia. Después de generarlo revisa la identidad, las traducciones, el dominio y las comprobaciones finales. Los pasos de copia siguientes corresponden a la adopción manual.
+
 1. Define el alcance, el perfil de renderizado, la política de rastreo y las capacidades necesarias.
 2. Crea un proyecto Astro o revisa el manifiesto de uno existente. Consulta requisitos y paquetes en [ALWAYS.base.md](ALWAYS.base.md).
 3. Copia `README.base.md`, `AGENTS.base.md` y `CONTRIBUTING.base.md` como `README.md`, `AGENTS.md` y `CONTRIBUTING.md` en la raíz del destino. No uses los documentos propios de la raíz de esta biblioteca.
@@ -17,6 +19,16 @@ Este documento, `ALWAYS.base.md`, `CONVENTIONS.base.md` y `ANALYSIS.base.md` se 
 9. Retira las notas de edición y la sección de preparación de `AGENTS.md`. Elimina del destino cualquier copia de los documentos auxiliares y toda referencia a `*.base.md`, `markdown/` o la ubicación de esta biblioteca que haya quedado de la preparación. Conserva los originales aquí.
 
 La base de ejemplo es estática y pública. Si eliges SSR, configura el adaptador y la política de prerender de cada ruta; si usas `base` para un subdirectorio, adapta conjuntamente los enlaces, la navegación y las URL de SEO.
+
+## Fusionar en un repositorio existente
+
+El [asistente](../cli/README.md#aplicar-la-plantilla-a-un-proyecto-astro-existente) permite sobrescribir una base Astro con confirmación y copia de seguridad. Si quieres conservar cambios dentro de los archivos, usa la fusión manual. Compara archivo por archivo y conserva los contratos del producto.
+
+1. En `package.json`, compara versiones, gestor y scripts según [AGENTS.base.md](AGENTS.base.md). Revisa por separado Astro, TypeScript, permisos de pnpm, licencia y rutas de plataforma. El propietario regenera el lockfile con pnpm si cambian dependencias.
+2. Mueve las pruebas de lógica de `tests/` a `tests/unit/`, incluidas las de cuota. Ajusta los imports relativos de `../src/` a `../../src/` y restringe Node o Vitest a la suite elegida. Consulta el [ejemplo de integración](CONVENTIONS.base.md#estructura-de-carpetas).
+3. Si existe, mueve `checks/site.test.mjs` a `tests/site/site.test.mjs` y usa `node --test "tests/site/**/*.test.mjs"` para `test:site`. Revisa la ruta real de salida antes de incorporarlo tras el build.
+4. Mueve los specs de `e2e/` a `tests/e2e/`, cambia `testDir` y renombra el script `e2e` a `test:e2e`. Actualiza los consumidores y prepara Chromium antes de Playwright.
+5. Compara los pasos de CI con los scripts finales y conserva los controles de seguridad elegidos. Fusiona por separado el uso en README, las reglas permanentes en AGENTS si se usa y la revisión en CONTRIBUTING. Comprueba enlaces y elimina referencias obsoletas.
 
 ## Copiar únicamente robots
 
@@ -43,11 +55,15 @@ Una guía de despliegue separada se añade solo si la operación lo necesita y s
 
 ## Comprobación final
 
-- [ ] Los tres documentos definitivos tienen sus nombres finales y enlaces entre ellos válidos.
+- [ ] La licencia del proyecto coincide con el manifiesto y el README. Si se eligió una licencia SPDX, el texto y el titular cuando corresponda están en `LICENSE`.
+- [ ] Si hay límites de solicitudes, se usa `rate-limiter-flexible` salvo excepción solicitada por el propietario. Se revisaron el origen de la IP, la cuota por instancia y la respuesta 429.
+- [ ] Los documentos definitivos elegidos tienen sus nombres finales y enlaces entre ellos válidos.
 - [ ] No quedan campos `{{...}}`, notas de edición, dominios ni enlaces ficticios.
 - [ ] La configuración está en la raíz del destino y los imports resuelven desde sus rutas reales.
 - [ ] Node, pnpm, paquetes, adaptador y política de renderizado son coherentes.
 - [ ] `packageManager` fija la versión exacta de pnpm; el lockfile lo generó pnpm.
+- [ ] Se adaptó `src/pages/404.astro` al diseño, textos e idiomas del producto. Una URL inexistente devuelve HTTP 404 con `noindex` y ofrece un enlace funcional al inicio.
+- [ ] Se añadieron pruebas automatizadas para los comportamientos principales y los errores previsibles. El README indica cómo ejecutarlas y qué quedó pendiente.
 - [ ] El README anuncia únicamente scripts, rutas y capacidades implementados.
 - [ ] Los textos propios y metadatos proceden del catálogo o los diccionarios elegidos.
 - [ ] Se comprobaron build, preview y los casos pertinentes; las verificaciones sin ejecutar están identificadas.
