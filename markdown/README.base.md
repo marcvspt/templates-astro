@@ -35,7 +35,7 @@ Documenta aquí la elección de paquetes y el perfil real del proyecto. No deduc
 ### Requisitos
 
 - Node.js 26 o posterior; mantenerlo sincronizado con `engines.node`.
-- pnpm 10.26.0 por defecto. Fijar la versión elegida en `packageManager` de `package.json`. Si se conserva `allowBuilds` en `pnpm-workspace.yaml`, requiere pnpm 10.26.0 o posterior.
+- pnpm 12.31.0 por defecto. Fijar la versión elegida en `packageManager` de `package.json`. Si se conserva `allowBuilds` en `pnpm-workspace.yaml`, requiere pnpm 10.26.0 o posterior.
 - {{EXTERNAL_DEVELOPMENT_SERVICES_OR_REMOVE}}
 
 Ejecuta desde la raíz del repositorio:

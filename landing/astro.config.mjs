@@ -1,5 +1,6 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
+import netlify from '@astrojs/netlify';
 import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
 
@@ -11,6 +12,7 @@ if (site && (!/^https?:\/\//.test(site) || new URL(site).origin !== site.replace
 export default defineConfig({
   site,
   output: 'static',
+  adapter: netlify(),
   integrations: site ? [sitemap({ filter: url => new URL(url).pathname === '/' })] : [],
   vite: { plugins: [tailwindcss()] },
 });

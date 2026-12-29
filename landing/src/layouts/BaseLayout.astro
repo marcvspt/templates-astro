@@ -47,9 +47,16 @@ const canonical = Astro.site && !missing ? new URL(routes.home, Astro.site) : un
       </nav>
     </header>
     <main id="main" tabindex="-1" class="flex-1"><slot /></main>
-    <footer class="mx-auto flex w-full max-w-5xl flex-wrap justify-center gap-x-6 gap-y-3 border-t border-white/10 px-4 py-8 text-sm text-muted sm:justify-between">
+    <footer class="mx-auto w-full max-w-5xl border-t border-white/10 px-4 py-8 text-center text-sm text-muted">
       <a href={links.npm} class="hover:text-white">@marcvspt/templates-astro</a>
-      <a href={links.license} class="hover:text-white">GPL-3.0-only</a>
+      <p class="mt-3 text-balance leading-relaxed">
+        © {new Date().getFullYear()}. {texts.licenseIntro} <a
+          href={links.license}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="text-accent underline-offset-4 transition-colors hover:text-white hover:underline"
+        ><strong>{texts.licenseName}</strong></a>.
+      </p>
     </footer>
   </body>
 </html>

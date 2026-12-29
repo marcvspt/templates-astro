@@ -2,6 +2,8 @@ export const texts = {
   skip: 'Saltar al contenido',
   docs: 'Documentación',
   nav: 'Enlaces del proyecto',
+  licenseIntro: 'Este proyecto está licenciado bajo los términos de la',
+  licenseName: 'GNU General Public License v3.0',
   intro: 'Crea tu proyecto Astro con TypeScript estricto y Tailwind CSS. Elige el resto desde tu terminal.',
   modes: 'Modo de ejecución',
   commands: [
@@ -20,7 +22,7 @@ export const texts = {
   ],
   faq: 'Preguntas frecuentes',
   answers: [
-    ['¿Qué necesito para empezar?', 'La CLI funciona desde Node 24. Para trabajar en el proyecto generado usa Node 26 o posterior y pnpm 10.26.0 o posterior. Si eliges ESLint, usa Node 26.3.0 o posterior.'],
+    ['¿Qué necesito para empezar?', 'Usa Node 26 o posterior y pnpm 12.31.0. La CLI acepta versiones de pnpm desde la 10.26.0. Si eliges ESLint, usa Node 26.3.0 o posterior.'],
     ['¿Puedo usarlo en un proyecto existente?', 'Sí. Ejecuta el asistente en la raíz de tu proyecto Astro. Revisa el plan antes de confirmar. Se guarda una copia de seguridad y se reemplazan archivos completos, incluido package.json.'],
     ['¿Qué incluye la configuración inicial?', 'Un sitio estático en español con TypeScript 7, Tailwind CSS 4, página 404, Open Graph, sitemap, robots.txt, pruebas con Node y documentación. Astro Check se omite por compatibilidad con TypeScript 7.'],
   ],

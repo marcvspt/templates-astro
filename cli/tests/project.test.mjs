@@ -56,7 +56,7 @@ test('el resumen muestra el idioma principal y sus rutas con y sin prefijo', () 
 });
 
 async function generate(...args) {
-  const plan = await options(['sample', '--defaults', '--pnpm-version', '10.26.0', ...args]);
+  const plan = await options(['sample', '--defaults', '--pnpm-version', '12.31.0', ...args]);
   const files = project(plan);
   const pkg = JSON.parse(files['package.json']);
   // Al parsear se perderían las claves duplicadas. Comparar también el texto original.
@@ -306,8 +306,8 @@ test('el perfil inicial conserva las reglas y el orden tras añadir la suite del
     'packageManager', 'engines', 'scripts', 'dependencies', 'devDependencies']);
   assert.deepEqual(Object.keys(pkg.scripts), ['dev', 'build', 'preview', 'test', 'test:site', 'astro']);
   assert.equal(pkg.scripts['test:site'], 'node --test "tests/site/**/*.test.mjs"');
-  assert.equal(pkg.packageManager, 'pnpm@10.26.0');
-  assert.deepEqual(pkg.engines, { node: '>=26.0.0', pnpm: '>=10.26.0' });
+  assert.equal(pkg.packageManager, 'pnpm@12.31.0');
+  assert.deepEqual(pkg.engines, { node: '>=26.0.0' });
   for (const term of ['pnpx autoskills', 'security-audit', 'rama actual', 'SQL completo',
     'scripts/astro/', 'scripts/email/', 'db/schemas/NN-name.sql', 'db/seed.js', 'tests/integration/',
     'register-aliases.mjs', 'tests/fixtures/', 'TEXTS_GENERAL', 'env.schema', 'rate-limiter-flexible',

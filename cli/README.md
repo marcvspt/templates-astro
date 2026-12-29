@@ -1,6 +1,6 @@
 # @marcvspt/templates-astro
 
-Generador de proyectos Astro en español. Los destinos usan Node 26 o posterior, TypeScript 7 y pnpm 10.26.0 o posterior. Con ESLint se requiere Node `>=26.3.0`. El ejecutable de la CLI sigue admitiendo Node 24. La CLI usa módulos nativos de Node y se puede ejecutar desde el código fuente sin instalar dependencias.
+Generador de proyectos Astro en español. La CLI requiere Node 26 o posterior y fija `pnpm@12.31.0` para su desarrollo. Los destinos usan Node 26 o posterior, TypeScript 7 y la versión de pnpm detectada o indicada con `--pnpm-version` (mínimo 10.26.0). Con ESLint se requiere Node `>=26.3.0`. La CLI usa módulos nativos de Node y se puede ejecutar desde el código fuente sin instalar dependencias.
 
 > [!WARNING]
 > **TypeScript 7 y Astro Check.** [`@astrojs/check` 0.9.12](https://registry.npmjs.org/@astrojs/check/0.9.12) aún no admite TypeScript 7. Por eso el perfil predeterminado omite `astro check` en local y en CI. Un build correcto no garantiza la comprobación de tipos de los archivos `.astro`.
@@ -183,11 +183,54 @@ Al generar o sobrescribir un proyecto, incluso sin `--install`, la CLI consulta 
 
 La simulación `--dry-run` funciona sin red y muestra versiones locales de referencia. Astro se toma del mismo manifiesto que la base manual.
 
-El propietario puede revisar el paquete desde `cli/` con `pnpm pack`. El paso `prepack` prepara `templates.json` desde una lista explícita de archivos de la biblioteca. Distribuye el ejecutable, los módulos y ese archivo en el paquete. El uso local siempre lee las fuentes originales. Revisa el contenido del archivo comprimido y prueba su instalación en un directorio independiente antes de publicar.
-
 Desde cada destino nuevo ejecuta `pnpm install` si omitiste la instalación, `pnpm run build` y `pnpm run preview`. Revisa las portadas, los idiomas y los endpoints elegidos, así como la ausencia de enlaces a los omitidos. Para Node standalone en modo server usa `pnpm run start` después del build. Comprueba también el runtime del proveedor antes del despliegue.
 
-La publicación requiere acceso al ámbito npm `@marcvspt`. El nombre del repositorio de GitHub no interviene en la generación.
+## Publicar la CLI manualmente en npm
+
+El propietario ejecuta estos pasos en una misma sesión de PowerShell desde `cli/` con Node 26 o posterior, pnpm 12.31.0 y una cuenta con permiso de publicación en `@marcvspt`. Detente si falla algún comando. Este flujo publica una versión estable con la etiqueta `latest`. El despliegue de la landing es independiente.
+
+### 1. Comprobar la cuenta y elegir la versión
+
+```powershell
+npm whoami
+npm view @marcvspt/templates-astro versions --json
+```
+
+Si no tienes sesión, ejecuta `npm login` y vuelve a comprobar la cuenta. En la primera publicación el paquete puede no existir todavía. Revisa `version` en [package.json](package.json) y elige una versión inédita. npm no permite reutilizar una versión ya publicada.
+
+### 2. Probar y empaquetar
+
+```powershell
+pnpm run test
+$work = New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid().ToString()))
+$tgz = Join-Path $work.FullName 'templates-astro.tgz'
+pnpm pack --out "$tgz"
+tar -tf "$tgz"
+```
+
+Comprueba que todas las pruebas pasen. [pnpm pack](https://pnpm.io/cli/pack) ejecuta `prepack`, que genera `templates.json` a partir de la [lista de fuentes](src/sources.mjs). Verifica que el archivo incluya `package.json`, `LICENSE`, `src/index.mjs`, los demás módulos de `src/` y `templates.json`. Deben quedar fuera `landing/`, `pack.mjs` y los archivos de entorno. No subas a Git el archivo comprimido ni `cli/templates.json`.
+
+### 3. Probar el paquete y simular la publicación
+
+```powershell
+pnpm --dir "$($work.FullName)" init
+pnpm --dir "$($work.FullName)" add "$tgz"
+pnpm --dir "$($work.FullName)" exec templates-astro demo --defaults --dry-run
+npm publish "$tgz" --access public --tag latest --dry-run
+```
+
+La CLI instalada debe mostrar el plan sin crear `demo/`. Revisa el nombre, la versión, el registro de npm y el acceso público en la simulación. Si cambias las fuentes, repite desde el paso 2.
+
+### 4. Publicar y verificar
+
+Este paso [publica en npm](https://docs.npmjs.com/cli/v11/commands/npm-publish/) el mismo archivo que probaste. Completa la autenticación que solicite npm.
+
+```powershell
+npm publish "$tgz" --access public --tag latest
+npm view @marcvspt/templates-astro@latest version
+```
+
+Comprueba que el registro devuelva la versión elegida en el paso 1.
 
 ## Licencia de la CLI
 

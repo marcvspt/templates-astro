@@ -9,7 +9,7 @@ La [CLI @marcvspt/templates-astro](cli/README.md) crea proyectos nuevos y permit
 
 ## Inicio con el asistente
 
-Desde la carpeta donde quieras crear el proyecto, con Node 26 o posterior y pnpm 10.26.0 o posterior, ejecuta en PowerShell:
+Desde la carpeta donde quieras crear el proyecto, con Node 26 o posterior y pnpm 12.31.0, ejecuta en PowerShell:
 
 ```powershell
 pnpx @marcvspt/templates-astro@latest
@@ -23,7 +23,7 @@ Indica dónde alojas el repositorio o introduce su URL para obtener una selecci�
 
 Al terminar, el asistente te ofrece elegir skills con AutoSkills de midudev e instalar `security-audit` de Cloudflare por separado. Puedes omitir ambas y [prepararlas después](cli/README.md#skills-del-proyecto-generado).
 
-Consulta los [perfiles, ejemplos y pasos de empaquetado](cli/README.md). La [landing del paquete](landing/README.md) presenta el asistente, la simulación y la ayuda. Se desarrolla por separado en `landing/`.
+Consulta los [perfiles y ejemplos](cli/README.md). Para distribuir una nueva versión de `@marcvspt/templates-astro`, sigue la guía para [publicar la CLI manualmente en npm](cli/README.md#publicar-la-cli-manualmente-en-npm). La [landing del paquete](landing/README.md) se desarrolla y despliega por separado en `landing/`.
 
 ## Organización
 
@@ -72,7 +72,7 @@ Desde la carpeta que contendrá el nuevo proyecto, ejecuta:
 pnpm create astro@latest
 ```
 
-Elige una plantilla mínima y la carpeta del producto. El manifiesto de esta biblioteca declara Node **26.0.0 o posterior** y pnpm **10.26.0 o posterior**; el mínimo de pnpm corresponde a `allowBuilds`. La base manual fija `packageManager` en `pnpm@10.26.0`. La CLI usa la versión detectada o la indicada mediante `--pnpm-version`.
+Elige una plantilla mínima y la carpeta del producto. La base manual requiere Node **26.0.0 o posterior** y fija `pnpm@12.31.0` en `packageManager`. La opción `allowBuilds` requiere como mínimo pnpm 10.26.0. La CLI usa la versión detectada o la indicada mediante `--pnpm-version`.
 
 Este mínimo corresponde a esa opción de pnpm. No confirma por sí solo la compatibilidad entre Node, Astro, Tailwind y las integraciones. Las decisiones y opciones están en [ALWAYS.base.md](markdown/ALWAYS.base.md).
 

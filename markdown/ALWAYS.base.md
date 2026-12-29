@@ -82,13 +82,13 @@ No instalar React para una landing que se resuelve con Astro y scripts nativos, 
 [config/package.json](../config/package.json) es la fuente de verdad de los paquetes y scripts de la base. Contiene:
 
 - `type: module`, nombre genérico, versión `0.0.0` y `private: true`.
-- Node `>=26.0.0` y pnpm `>=10.26.0`.
+- Node `>=26.0.0` y `packageManager` fijado en `pnpm@12.31.0`.
 - Scripts `dev`, `build`, `preview` y `astro`.
 - Astro, Tailwind CSS, su plugin Vite y sitemap con versiones exactas.
 
 La base manual y la simulación de la [CLI](../cli/README.md#validación-y-distribución) comparten la misma versión de referencia de Astro. La creación consulta las versiones estables y guarda números exactos en el destino.
 
-Adapta la identidad al producto y ajusta `packageManager` si eliges otra versión de pnpm distinta de `pnpm@10.26.0`. En un proyecto existente, fusiona los cambios sin reemplazar sus scripts, dependencias o configuración. Las librerías opcionales de la tabla anterior no forman parte del manifiesto base.
+Adapta la identidad al producto y ajusta `packageManager` si eliges otra versión de pnpm distinta de `pnpm@12.31.0`. En un proyecto existente, fusiona los cambios sin reemplazar sus scripts, dependencias o configuración. Las librerías opcionales de la tabla anterior no forman parte del manifiesto base.
 
 `allowBuilds` está disponible desde pnpm 10.26.0 y autoriza o deniega scripts de dependencias. El ejemplo de [pnpm-workspace.yaml](../config/pnpm-workspace.yaml) incluye `esbuild` y `sharp`; conservar únicamente las entradas necesarias para las dependencias elegidas. No combinar esa configuración con listas antiguas de permisos ni permitir todos los scripts por defecto. Referencia: [allowBuilds en pnpm 10](https://pnpm.io/10.x/settings#allowbuilds).
 

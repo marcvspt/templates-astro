@@ -4,7 +4,7 @@ Landing estática en español de [@marcvspt/templates-astro](https://www.npmjs.c
 
 ## Desarrollo
 
-El propietario ejecuta estos comandos desde `landing/` con Node 26 o posterior y pnpm 10.26.0.
+El propietario ejecuta estos comandos desde `landing/` con Node 26 o posterior y pnpm 12.31.0.
 
 ```sh
 pnpm install
@@ -25,3 +25,7 @@ pnpm run preview
 Publica el contenido de `landing/dist/`. Verifica la canónica de la portada, `/robots.txt`, `/sitemap-index.xml` y que una ruta inexistente devuelva HTTP 404 con `noindex` y enlace de regreso.
 
 En móvil y escritorio, comprueba el foco con teclado, los tres modos y el texto copiado en HTTPS o localhost. Si se deniega el acceso al portapapeles, debe seleccionarse el comando para copiarlo manualmente. Sin JavaScript debe seguir visible el comando del asistente.
+
+## Licencia
+
+La landing se distribuye bajo la [GNU General Public License, versión 3](LICENSE) (`GPL-3.0-only`).
