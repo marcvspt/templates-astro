@@ -4,6 +4,7 @@ Leer [README.md](README.md) y [CONTRIBUTING.md](CONTRIBUTING.md) antes de editar
 
 ## Contexto real
 
+- `landing/` es el sitio Astro independiente de la CLI. Mantenerlo fuera de las plantillas, el paquete y la lista de fuentes. Consultar [landing/README.md](landing/README.md) para configurar el origen público. El propietario ejecuta instalaciones, desarrollo, build y preview desde esa carpeta.
 - El producto es una biblioteca de plantillas documentales, configuraciones y ejemplos para proyectos Astro con una CLI en [cli/](cli/README.md).
 - `cli/package.json` describe exclusivamente el generador `@marcvspt/templates-astro`. Usa módulos nativos de Node. El propietario ejecuta el empaquetado y la publicación. No generar ni versionar `cli/templates.json` ni archivos de paquete en el mantenimiento ordinario.
 - Revisar la lista explícita de `cli/src/sources.mjs` y las transformaciones en `cli/src/` al modificar los ejemplos. Mantener independientes RSS, sitemap y robots. El modo `--dry-run --defaults` permite revisar la selección sin escribir destinos ni ejecutar instalaciones.
@@ -31,6 +32,7 @@ Leer [README.md](README.md) y [CONTRIBUTING.md](CONTRIBUTING.md) antes de editar
 
 ## Antes de cambiar archivos
 
+- Trabajar siempre en la rama actual. No crear ramas ni cambiar de rama. La creación de ramas corresponde al propietario.
 - Revisar los documentos y consumidores afectados, los imports, los alias y las configuraciones existentes.
 - Preservar los cambios previos del propietario. Mantener el trabajo dentro del alcance solicitado.
 - Mantener el manifiesto reutilizable en `config/package.json`. No añadir uno en la raíz, instalar dependencias en la biblioteca o en `config/` ni convertir los ejemplos en una aplicación para comprobarlos.
@@ -55,6 +57,8 @@ Leer [README.md](README.md) y [CONTRIBUTING.md](CONTRIBUTING.md) antes de editar
 - No incluir secretos ni datos personales en ejemplos, documentación, registros o capturas.
 
 ## Comandos y comprobaciones
+
+- Mantener las dos preguntas de `cli/src/skills.mjs` al final del flujo interactivo. Ejecutar cada instalador solo si se acepta, desde el destino y con la terminal liberada. Omitir ambos en simulaciones, con `--defaults` y sin terminal interactiva.
 
 - Priorizar siempre `node:test` con `node:assert/strict` para pruebas unitarias y de integración en la CLI y en los proyectos generados. Cubrir combinaciones de opciones, errores y regresiones. Justificar cualquier otro ejecutor y mantener coherentes los README, las plantillas y los scripts.
 - El propietario ejecuta `pnpm run test` dentro de `cli/` para comprobar el generador. Estas pruebas no instalan ni compilan un proyecto Astro.

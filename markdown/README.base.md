@@ -56,7 +56,7 @@ Cuando trabajes con una IA, el propietario ejecuta las instalaciones y los coman
 
 ### Skills del proyecto
 
-Al preparar cada proyecto, el propietario debe ejecutar desde la raíz:
+Si ya elegiste las skills al terminar el asistente, comprueba el resultado. Para elegirlas después, ejecuta desde la raíz:
 
 ```sh
 pnpx autoskills

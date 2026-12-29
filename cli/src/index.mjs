@@ -6,6 +6,8 @@ import { execFileSync } from 'node:child_process';
 import { options, help, endpoints } from './options.mjs';
 import { currentProject, project } from './project.mjs';
 import { platformName } from './repository.mjs';
+import { routesFor } from './locales.mjs';
+import { offerSkills } from './skills.mjs';
 import { banner, cancelled, confirm, error, finish, mint, pink, soft, success } from './ui.mjs';
 
 function pnpm(command, cwd) {
@@ -36,7 +38,8 @@ async function main() {
   const summary = [
     ['Node requerido', engines.node], ['Astro', dependencies.astro], ['TypeScript', devDependencies.typescript],
     ['Destino', root], ['Dominio', o.site], ['Renderizado', o.output + ' / ' + o.adapter], ['Componentes', o.framework],
-    ['Idiomas', o.locales.join(', ') || 'es'],
+    ['Idiomas', routesFor(o).map(({ code, href }, i) =>
+      code + (i === 0 && o.locales.length ? ' (principal)' : '') + ' ' + href).join(', ')],
     ...endpoints.map(key => [endpointNames[key], o.extras.includes(key) ? success('sí') : 'no']),
     ['Otras opciones', o.extras.filter(key => !endpoints.includes(key)).join(', ') || 'ninguna'],
     ['Herramientas', o.dev.join(', ') || 'ninguna'], ['pnpm', o.pnpm],
@@ -65,12 +68,15 @@ async function main() {
     return console.log(mint('\n  Simulación. No se han escrito archivos ni ejecutado comandos externos.'));
   }
   if (existing) {
-    if (plan.every(item => item.action === 'conservar')) return console.log('El proyecto ya está al día.');
+    if (plan.every(item => item.action === 'conservar')) {
+      console.log('El proyecto ya está al día.');
+      return offerSkills(o);
+    }
     const backup = await overwrite(root, files, plan);
     finish();
     console.log(success('Proyecto actualizado. Copia de seguridad en ' + backup));
     console.log('Revisa los cambios y ejecuta pnpm install desde ' + root + '.');
-    return;
+    return offerSkills(o);
   }
   if (o.ask && !await confirm('¿Crear el proyecto?', true)) throw cancelled;
   finish();
@@ -87,6 +93,7 @@ async function main() {
     throw new Error(e.message + '\nRevisa los archivos conservados en ' + root + ' antes de continuar.');
   }
   console.log(success('\n  ✓ Proyecto creado\n'));
+  await offerSkills(o);
   console.log('  cd ' + o.name);
   if (!o.install) console.log('  pnpm install');
   console.log('  pnpm dev\n');

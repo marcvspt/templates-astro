@@ -1,0 +1,22 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-night: #080810;
+  --color-muted: #b6b5ca;
+  --color-accent: #c4acff;
+  --font-sans: 'Inter', 'Segoe UI', system-ui, sans-serif;
+}
+
+body {
+  background: radial-gradient(ellipse 58% 36rem at 50% 14rem, #21183f 0%, transparent 95%), var(--color-night);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 4px;
+}
+
+::selection {
+  background: #6436c2;
+  color: white;
+}

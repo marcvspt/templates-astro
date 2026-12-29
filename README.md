@@ -9,17 +9,21 @@ La [CLI @marcvspt/templates-astro](cli/README.md) crea proyectos nuevos y permit
 
 ## Inicio con el asistente
 
-Desde la carpeta que contiene esta biblioteca, con Node 26 o posterior y pnpm 10.26.0 o posterior, ejecuta en PowerShell:
+Desde la carpeta donde quieras crear el proyecto, con Node 26 o posterior y pnpm 10.26.0 o posterior, ejecuta en PowerShell:
 
 ```powershell
-node ./plantillas-proyectos/cli/src/index.mjs
+pnpx @marcvspt/templates-astro@latest
 ```
 
 Elige una carpeta nueva, el modo de renderizado, adaptador, idiomas y características. Usa las flechas para moverte, espacio para marcar o desmarcar y Enter para aceptar. RSS, sitemap y robots son independientes. Puedes revisar primero el resultado con `--dry-run`. No hace falta clonar la biblioteca en cada producto ni ejecutar el asistente oficial además de esta CLI.
 
+Puedes dejar la URL en blanco para usar `https://example.com` hasta que tengas dominio. Si aún no decides el renderizado, pulsa Enter para empezar con `static` y elige «Ninguno» en adaptador. Con i18n, revisa la ruta de cada idioma en el resumen.
+
 Indica dónde alojas el repositorio o introduce su URL para obtener una selección editable. GitHub, GitLab, Gitea y Gogs con Drone disponen de controles independientes de integridad y seguridad, ambos marcados por defecto. Puedes elegir una instancia propia o prescindir de la integración. Consulta los [requisitos por plataforma y cómo exigir los controles antes del despliegue](cli/README.md#repositorio-y-controles-previos-al-despliegue).
 
-El comando previsto tras publicar el paquete es `pnpx @marcvspt/templates-astro`. Consulta los [perfiles, ejemplos y pasos de empaquetado](cli/README.md). La publicación en npm es independiente del nombre del repositorio de GitHub.
+Al terminar, el asistente te ofrece elegir skills con AutoSkills de midudev e instalar `security-audit` de Cloudflare por separado. Puedes omitir ambas y [prepararlas después](cli/README.md#skills-del-proyecto-generado).
+
+Consulta los [perfiles, ejemplos y pasos de empaquetado](cli/README.md). La [landing del paquete](landing/README.md) presenta el asistente, la simulación y la ayuda. Se desarrolla por separado en `landing/`.
 
 ## Organización
 
@@ -28,6 +32,7 @@ README.md                 Uso de esta biblioteca y pasos de instalación
 AGENTS.md                 Instrucciones para agentes que trabajan aquí
 CONTRIBUTING.md           Contribuciones y commits de la biblioteca
 cli/                      Asistente, generadores y manifiesto del paquete npm
+landing/                  Sitio estático independiente de presentación de la CLI
 markdown/                 Plantillas documentales y referencias de preparación
 config/                   Configuraciones para copiar o fusionar en el destino
 src/                      Código y estilos de ejemplo

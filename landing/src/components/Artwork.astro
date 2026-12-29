@@ -1,0 +1,48 @@
+---
+const waves = Array.from({ length: 26 }, (_, i) =>
+  'M-10 ' + (38 + i * 9) + ' C155 ' + (8 + i * 12) + ' 215 ' + (296 - i * 4) + ' 530 196'
+);
+---
+<div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+  <svg class="size-full" width="100%" height="100%">
+    <defs>
+      <pattern id="sky" width="461" height="313" patternUnits="userSpaceOnUse">
+        {Array.from({length: 28}, (_, i) => (
+          <circle cx={(i * 247) % 461} cy={(i * i * 29 + 18) % 313} r={i % 6 === 0 ? 1.3 : 0.75} fill="#ddd6ff" opacity={0.2 + (i % 5) / 9} />
+        ))}
+        <path d="M70 167l1 5 5 1-5 1-1 5-1-5-5-1 5-1Z" fill="#ede2ff" opacity=".8" />
+      </pattern>
+    </defs>
+    <rect width="100%" height="100%" fill="url(#sky)" />
+  </svg>
+  <svg class="absolute inset-x-0 bottom-0 h-72 w-full" viewBox="0 0 1440 300" preserveAspectRatio="none" fill="none">
+    <defs>
+      <linearGradient id="fade">
+        <stop stop-color="#9b72ff" stop-opacity=".55"/>
+        <stop offset="1" stop-color="#8050fa" stop-opacity="0"/>
+      </linearGradient>
+      <g id="wave" stroke="url(#fade)" stroke-width="0.8">
+        {waves.map(d => <path d={d} />)}
+      </g>
+    </defs>
+    <use href="#wave" />
+    <use href="#wave" transform="translate(1440 10) scale(-1 .92)" />
+  </svg>
+</div>
+<svg aria-hidden="true" class="mx-auto mb-5 w-28 drop-shadow-[0_0_32px_#8d57ff88] sm:w-36" viewBox="0 0 160 144" fill="none">
+  <defs>
+    <linearGradient id="edge" x2="1" y2="1">
+      <stop stop-color="#fff"/><stop offset=".54" stop-color="#ba9fff"/><stop offset="1" stop-color="#7742f5"/>
+    </linearGradient>
+    <linearGradient id="plate" x2=".4" y2="1">
+      <stop stop-color="#cebaff"/><stop offset=".5" stop-color="#935cff"/><stop offset="1" stop-color="#5127dc"/>
+    </linearGradient>
+    <path id="sheet" d="M12 41Q5 37 12 33L73 3Q80 0 87 3L148 33Q155 37 148 41L87 72Q80 75 73 72Z" stroke="url(#edge)" stroke-width="1.6"/>
+  </defs>
+  <use href="#sheet" y="63" fill="#4820b8" opacity=".65"/>
+  <use href="#sheet" y="43" fill="#6430e0" opacity=".82"/>
+  <use href="#sheet" y="23" fill="#8850ff"/>
+  <use href="#sheet" y="7" fill="#5624c3"/>
+  <use href="#sheet" y="3" fill="url(#plate)"/>
+  <path d="m56 33 21 2-6 12m12 2 18-9" stroke="white" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

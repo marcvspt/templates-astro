@@ -1,6 +1,6 @@
 {
   "name": "@marcvspt/templates-astro",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Asistente para crear proyectos Astro con pnpm, TypeScript y Tailwind CSS",
   "type": "module",
   "license": "GPL-3.0-only",

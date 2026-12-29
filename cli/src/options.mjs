@@ -20,17 +20,17 @@ const fields = ['site', 'adapter', 'framework', 'i18n', 'features', 'tools', 'pn
 export const help = [
   'pnpx @marcvspt/templates-astro [nombre|.] [opciones]',
   '  .                          Usar el proyecto Astro actual (se detecta sin nombre)',
-  '  --static | --server        Renderizado por defecto',
+  '  --static | --server        static por defecto. server requiere adaptador',
   '  --adapter none|' + adapters.join('|'),
   '  --framework none|' + frameworks.join('|') + ' (o --react, --vue, etc.)',
-  '  --site https://example.org',
+  '  --site https://example.org URL opcional. Por defecto https://example.com',
   '  --license ' + licenses.join('|'),
   '  --holder "Titular"         Requerido para MIT, BSD-3-Clause e ISC',
   '  --rate-limit               Activar rate-limiter-flexible en rutas bajo demanda',
   '  --rate-points 60           Peticiones por IP y por instancia',
   '  --rate-window 60           Ventana en segundos',
   '  --no-rate-limit            Omitir el limitador',
-  '  --i18n es,en [--prefix]    Primero el idioma principal. Prefijo opcional',
+  '  --i18n es,en [--prefix]    Principal es en / o en /es/ con --prefix',
   '  --features lista           ' + features.join(','),
   '                             La página 404 se incluye siempre.',
   '  --tools lista              ' + tools.join(','),
@@ -86,11 +86,13 @@ export async function options(args) {
     console.log('Proyecto Astro detectado en ' + root + '. Se mostrará el plan antes de sobrescribir.');
     requireValue(!v.git && !v.install, 'En un proyecto existente, omite --git y --install. Instala después de revisar los cambios.');
   }
-  const site = new URL(v.site ?? (ask ? await input('URL pública', 'https://example.com') : 'https://example.com'));
+  const defaultSite = 'https://example.com';
+  const site = new URL(v.site ?? (ask ? await input('URL pública (puedes dejarla en blanco)', defaultSite) : defaultSite));
   requireValue(['http:', 'https:'].includes(site.protocol) && site.href === site.origin + '/'
     && /^[a-z0-9.\-:\[\]]+$/.test(site.hostname),
     'Usa un origen HTTP(S) sin credenciales, rutas ni parámetros.');
-  const output = v.server ? 'server' : v.static || !ask ? 'static' : await menu('Renderizado', ['static', 'server']);
+  const output = v.server ? 'server' : v.static || !ask ? 'static'
+    : await menu('Renderizado (si aún no lo sabes, pulsa Enter para usar static)', ['static', 'server']);
   const choices = output === 'server' ? adapters : ['none', ...adapters];
   const adapter = v.adapter ?? (ask ? await menu('Adaptador', choices) : 'none');
   requireValue(choices.includes(adapter), 'Elige un adaptador para ' + output + ': ' + choices.join(', '));
@@ -102,7 +104,8 @@ export async function options(args) {
     && locales.every(code => /^[a-z]{2,3}(-[a-z]{2})?$/.test(code) && Intl.getCanonicalLocales(code).length)
     && new Set(locales).size === locales.length), 'Indica entre 2 y 20 idiomas distintos, por ejemplo es,en.');
   requireValue(!v.prefix || locales.length, '--prefix requiere --i18n.');
-  const prefix = v.prefix || Boolean(locales.length && ask && await confirm('¿Prefijo para el idioma principal?'));
+  const prefix = v.prefix || Boolean(locales.length && ask && await confirm(
+    `¿Usar /${locales[0]}/ en lugar de / para el idioma principal (${locales[0]})?`));
   const short = frameworks.filter(key => v[key]);
   requireValue(short.length + Number(v.framework !== undefined) <= 1, 'Elige un solo framework.');
   const framework = v.framework ?? short[0] ?? (ask ? await menu('Componentes', ['none', ...frameworks]) : 'none');

@@ -9,17 +9,17 @@ La CLI siempre genera TypeScript 7. Cualquier cambio de versión mayor se hace a
 
 ## Empezar
 
-Mientras el paquete no esté publicado, ejecuta desde la carpeta que contiene el repositorio:
+Para usar el código local, ejecuta desde la carpeta que contiene el repositorio:
 
 ```powershell
-node ./plantillas-proyectos/cli/src/index.mjs
-node ./plantillas-proyectos/cli/src/index.mjs my-blog --defaults --features rss,sitemap,robots --dry-run
+node ./templates-astro/cli/src/index.mjs
+node ./templates-astro/cli/src/index.mjs my-blog --defaults --features rss,sitemap,robots --dry-run
 ```
 
-Tras publicar el paquete en npm, el comando será:
+Para usar la versión publicada en npm, ejecuta:
 
 ```sh
-pnpx @marcvspt/templates-astro
+pnpx @marcvspt/templates-astro@latest
 ```
 
 Para crear un proyecto nuevo indica una carpeta en minúsculas y con guiones. Si estás dentro de un proyecto Astro, puedes aplicar la plantilla en esa misma carpeta. Usa las flechas, espacio para marcar casillas, Enter para confirmar y Esc para cancelar. Define `NO_COLOR=1` si prefieres texto sin color.
@@ -31,11 +31,11 @@ Si ya ejecutaste `pnpm create astro@latest`, entra en la carpeta creada. El asis
 Mientras trabajes con una copia local de la biblioteca junto al proyecto, ejecuta desde la raíz del proyecto Astro en PowerShell:
 
 ```powershell
-node ../plantillas-proyectos/cli/src/index.mjs . --defaults --dry-run
-node ../plantillas-proyectos/cli/src/index.mjs .
+node ../templates-astro/cli/src/index.mjs . --defaults --dry-run
+node ../templates-astro/cli/src/index.mjs .
 ```
 
-Tras publicar el paquete bastará con `pnpx @marcvspt/templates-astro` desde el proyecto. Si prefieres crear un proyecto nuevo dentro de esa carpeta, proporciona otro nombre.
+Ejecuta `pnpx @marcvspt/templates-astro@latest` desde el proyecto. Si prefieres crear un proyecto nuevo dentro de esa carpeta, proporciona otro nombre.
 
 1. Revisa la lista de archivos que se crearán, conservarán o reemplazarán. La simulación usa las versiones locales y no escribe nada.
 2. Al escribir, elige **Sí** para autorizar la sustitución. **No** está seleccionado inicialmente. Enter en esa opción o Esc cancela sin escribir. Incluso con `--defaults` se requiere una terminal interactiva para sobrescribir.
@@ -49,14 +49,14 @@ Para proyectos personalizados conviene [fusionar los cambios por archivo](../mar
 | Opción | Comportamiento |
 | --- | --- |
 | `--defaults` | Omite preguntas. Usa salida estática, sin adaptador, sin framework, español, sitemap, robots, 404, Open Graph, `node:test` y AGENTS.md. Sin terminal interactiva también se aplican estos valores. |
-| `--static`, `--server` | El segundo requiere adaptador. |
+| `--static`, `--server` | Enter acepta la opción inicial `static` si aún no lo has decidido. `server` requiere adaptador. |
 | `--adapter` | `none`, `netlify`, `vercel`, `cloudflare` o `node` en modo standalone. Configura la integración sin desplegar. |
-| `--site` | Origen HTTP o HTTPS, sin rutas. Sustituye el valor inicial `https://example.com` antes de publicar. |
+| `--site` | Origen HTTP o HTTPS, sin rutas. Deja la respuesta en blanco para usar `https://example.com` y cámbialo antes de publicar. |
 | `--license` | `none`, `UNLICENSED`, `MIT`, `Apache-2.0`, `BSD-3-Clause`, `ISC`, `MPL-2.0` o `GPL-3.0-only`. |
 | `--holder` | Titular del aviso de derechos para MIT, BSD-3-Clause e ISC. Se solicita en el asistente y es obligatorio con esas licencias en modo automático. |
 | `--rate-limit`, `--no-rate-limit` | Activar u omitir el control en la aplicación. Desactivado por defecto. Requiere un adaptador. |
 | `--rate-points`, `--rate-window` | Solicitudes por IP y segundos de la ventana. Cada opción activa el control y admite enteros positivos. |
-| `--i18n es,en` | El primer idioma es el principal. Genera portadas, selector, enlaces alternativos y diccionarios. Añade `--prefix` para incluir el idioma principal en su URL. |
+| `--i18n es,en` | El primer idioma es el principal. Aquí `es` usa `/` o `/es/` con `--prefix`. El inglés usa `/en/` en ambos casos. Genera portadas, selector, enlaces alternativos y diccionarios. |
 | `--framework` | `none`, `react`, `preact`, `vue` o `svelte`. Se acepta también el nombre como bandera, por ejemplo `--react`. Configura la integración sin añadir islas de muestra. |
 | `--features` | Lista separada por comas entre `rss,sitemap,robots,open-graph,dark,content,mdx`. Sustituye la selección completa. Usa `none` para omitir los extras. La 404 se incluye siempre y se acepta `404` por compatibilidad. |
 | `--tools` | Sustituye la selección inicial. Usa una lista separada por comas entre `node:test,check,eslint,prettier,vitest,playwright` o `none`. Elige un solo ejecutor unitario. |
@@ -74,13 +74,13 @@ Los diccionarios incluyen textos iniciales en español, inglés, francés, alem�
 
 ### RSS, sitemap y robots
 
-Las tres casillas son independientes. Ejemplos para después de publicar:
+Las tres casillas son independientes. Ejemplos con la versión publicada:
 
 ```sh
-pnpx @marcvspt/templates-astro my-site --defaults --features none
-pnpx @marcvspt/templates-astro my-feed --defaults --features rss
-pnpx @marcvspt/templates-astro my-store --defaults --server --adapter netlify --features sitemap,robots
-pnpx @marcvspt/templates-astro my-blog --defaults --i18n es,en --features rss,sitemap,robots,content --install
+pnpx @marcvspt/templates-astro@latest my-site --defaults --features none
+pnpx @marcvspt/templates-astro@latest my-feed --defaults --features rss
+pnpx @marcvspt/templates-astro@latest my-store --defaults --server --adapter netlify --features sitemap,robots
+pnpx @marcvspt/templates-astro@latest my-blog --defaults --i18n es,en --features rss,sitemap,robots,content --install
 ```
 
 - `rss` genera `src/pages/rss.xml.ts` y enlaza el feed desde el layout. Con `content` publica las entradas de la colección. Sin colección incluye la portada como entrada inicial.
@@ -98,8 +98,8 @@ La CLI ofrece [rate-limiter-flexible](https://github.com/animir/node-rate-limite
 Al activarlo, la cuota inicial es de 60 solicitudes por IP cada 60 segundos por instancia. Se puede ajustar en el asistente o desde la carpeta que contiene esta biblioteca:
 
 ```powershell
-node ./plantillas-proyectos/cli/src/index.mjs my-api --defaults --server --adapter node --license UNLICENSED --rate-limit --rate-points 30 --rate-window 60 --dry-run
-node ./plantillas-proyectos/cli/src/index.mjs my-site --defaults --license MIT --holder "Example Team" --dry-run
+node ./templates-astro/cli/src/index.mjs my-api --defaults --server --adapter node --license UNLICENSED --rate-limit --rate-points 30 --rate-window 60 --dry-run
+node ./templates-astro/cli/src/index.mjs my-site --defaults --license MIT --holder "Example Team" --dry-run
 ```
 
 El middleware comparte el contador entre rutas dinámicas y usa `context.clientAddress`. Verifica qué IP entrega el adaptador detrás de un proxy. Los excesos devuelven 429 con `Retry-After` en segundos y `Cache-Control: no-store`. El prerenderizado y las respuestas servidas directamente por una caché quedan fuera. En modo estático con adaptador solo se aplica a las rutas que opten por renderizado bajo demanda.
@@ -122,9 +122,9 @@ Se reconocen los dominios públicos y se usa como pista el primer subdominio si 
 Desde la carpeta que contiene esta biblioteca puedes simular la selección:
 
 ```powershell
-node ./plantillas-proyectos/cli/src/index.mjs my-blog --repo git@gitlab.com:team/my-blog.git --dry-run
-node ./plantillas-proyectos/cli/src/index.mjs my-site --defaults --provider gitea --self-hosted --workflows ci --dry-run
-node ./plantillas-proyectos/cli/src/index.mjs my-app --defaults --provider gogs --workflows security --dry-run
+node ./templates-astro/cli/src/index.mjs my-blog --repo git@gitlab.com:team/my-blog.git --dry-run
+node ./templates-astro/cli/src/index.mjs my-site --defaults --provider gitea --self-hosted --workflows ci --dry-run
+node ./templates-astro/cli/src/index.mjs my-app --defaults --provider gogs --workflows security --dry-run
 ```
 
 Los dos controles empiezan marcados. Espacio activa o desactiva cada uno.
@@ -136,7 +136,12 @@ Versiona el lockfile generado por pnpm. Comprueba los jobs en la plataforma y ex
 
 ## Skills del proyecto generado
 
-Todos los README generados incluyen el paso `pnpx autoskills` y la preparación de [security-audit de Cloudflare](https://github.com/cloudflare/security-audit-skill), también con `--no-agents`. El propietario ejecuta esos pasos desde el destino. La CLI no instala skills automáticamente. Si generas `AGENTS.md`, incluye las reglas de optimización de imágenes y SEO.
+Al finalizar la creación o actualización interactiva, la CLI ofrece dos opciones independientes desde la raíz del destino. Ambas empiezan en «No».
+
+1. Abrir [AutoSkills de midudev](https://github.com/midudev/autoskills) con `pnpx autoskills` para elegir qué instalar.
+2. Instalar [security-audit de Cloudflare](https://github.com/cloudflare/security-audit-skill) con `pnpx skills add cloudflare/security-audit-skill --skill security-audit`. Si ya la elegiste en AutoSkills, puedes omitir este paso.
+
+Las preguntas aparecen incluso con `--no-install` o `--no-agents`. Se omiten con `--defaults`, `--dry-run` o sin terminal interactiva. Esc en estas preguntas termina la selección y conserva el proyecto. Los comandos quedan en el README generado para ejecutarlos después. Si generas `AGENTS.md`, incluye las reglas de optimización de imágenes y SEO.
 
 ## Árbol y scripts por perfil
 

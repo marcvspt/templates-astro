@@ -9,6 +9,51 @@ import { astroProject, overwrite, planChanges } from '../src/destination.mjs';
 import { orderManifest } from '../src/config.mjs';
 import { options } from '../src/options.mjs';
 import { currentProject, project } from '../src/project.mjs';
+import { offerSkills } from '../src/skills.mjs';
+import { cancelled } from '../src/ui.mjs';
+
+test('las skills se eligen por separado desde el destino y sin aceptación automática', async () => {
+  const plan = { root: 'sample', ask: true };
+  const commands = [
+    ['sample', ['autoskills']],
+    ['sample', ['skills', 'add', 'cloudflare/security-audit-skill', '--skill', 'security-audit']],
+  ];
+  for (const answers of [[false, false], [true, false], [false, true], [true, true]]) {
+    const calls = [];
+    let index = 0;
+    await offerSkills(plan, (question, initial) => {
+      assert.equal(initial, false);
+      assert.match(question, index ? /security-audit/ : /AutoSkills/);
+      return answers[index++];
+    }, (...args) => calls.push(args));
+    assert.equal(index, 2);
+    assert.deepEqual(calls, commands.filter((_, i) => answers[i]));
+  }
+  await offerSkills({ ...plan, dry: true }, assert.fail, assert.fail);
+  await offerSkills({ ...plan, ask: false }, assert.fail, assert.fail);
+  await offerSkills(plan, () => { throw cancelled; }, assert.fail);
+});
+
+test('si falla AutoSkills todavía se ofrece Cloudflare', async () => {
+  const calls = [];
+  const warnings = [];
+  await offerSkills({ root: 'sample', ask: true }, () => true, (_, [name]) => {
+    calls.push(name);
+    if (name === 'autoskills') throw new Error('cancelado');
+  }, message => warnings.push(message));
+  assert.deepEqual(calls, ['autoskills', 'skills']);
+  assert.match(warnings[0], /pnpx autoskills/);
+});
+
+test('el resumen muestra el idioma principal y sus rutas con y sin prefijo', () => {
+  const cli = fileURLToPath(new URL('../src/index.mjs', import.meta.url));
+  for (const prefix of [false, true]) {
+    const result = spawnSync(process.execPath, [cli, 'sample', '--defaults', '--dry-run',
+      '--i18n', 'pt-BR,es', ...(prefix ? ['--prefix'] : [])], { encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+    assert.ok(result.stdout.includes('pt-br (principal) ' + (prefix ? '/pt-br/' : '/') + ', es /es/'));
+  }
+});
 
 async function generate(...args) {
   const plan = await options(['sample', '--defaults', '--pnpm-version', '10.26.0', ...args]);

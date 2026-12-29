@@ -1,0 +1,12 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { texts } from '@/lib/texts.ts';
+import { routes } from '@/lib/navigation.ts';
+---
+<BaseLayout missing>
+  <div class="py-32 text-center">
+    <p class="text-8xl font-bold text-accent">404</p>
+    <h1 class="mt-6 mb-10 text-3xl font-semibold">{texts.missing}</h1>
+    <a class="rounded-xl bg-white px-5 py-3 font-semibold text-night" href={routes.home}>{texts.back}</a>
+  </div>
+</BaseLayout>

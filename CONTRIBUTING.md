@@ -8,7 +8,7 @@ Esta guía regula los cambios en la biblioteca. Su alcance y contenido están en
 2. Lee los archivos relacionados y sus consumidores. Conserva el trabajo previo del propietario.
 3. Mantén cada cambio centrado en un objetivo; evita incorporar herramientas o capacidades opcionales sin necesidad.
 4. Actualiza las referencias, la tabla de adopción y la documentación afectada en la misma tarea.
-5. El agente trabaja en la rama actual y deja la creación de ramas al propietario.
+5. El agente trabaja siempre en la rama actual. No crea ramas ni cambia de rama. La creación de ramas corresponde al propietario.
 
 Los nombres de páginas y archivos deben estar siempre en inglés. La documentación, los textos propios del ejemplo y los commits se redactan en español, sin emojis.
 

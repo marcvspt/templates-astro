@@ -1,0 +1,69 @@
+---
+import { site } from '@/lib/site.ts';
+import { texts } from '@/lib/texts.ts';
+---
+<div id="terminal" class="mx-auto mt-9 max-w-xl" data-success={texts.success} data-manual={texts.manual}>
+  <div class="rounded-2xl border border-violet-300/30 bg-[#10101e] p-1.5 shadow-[0_12px_60px_#08081099,0_0_32px_#815aff20]">
+    <div hidden role="group" aria-label={texts.modes} class="flex gap-1 px-1 text-sm font-medium text-muted">
+      {texts.commands.map(([label, flags, hint], i) => (
+        <button type="button" data-flags={flags} data-hint={hint} aria-pressed={i === 0 ? 'true' : 'false'}
+          class="cursor-pointer border-b-2 border-transparent px-2 py-3 hover:text-white aria-pressed:border-violet-400 aria-pressed:text-accent sm:px-4">
+          {label}
+        </button>
+      ))}
+    </div>
+    <div class="flex items-center gap-2 rounded-xl border border-white/10 bg-night py-3 pr-3 pl-4 text-left sm:gap-4 sm:pl-5">
+      <span aria-hidden="true" class="font-mono text-lg text-accent">$</span>
+      <code class="flex-1 font-mono text-sm break-all select-all sm:text-base">{site.command}</code>
+      <button hidden type="button" aria-label={texts.copy} title={texts.copy} class="group grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg bg-violet-500 text-white hover:bg-violet-600">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <g class="group-data-copied:hidden"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/></g>
+          <path class="hidden group-data-copied:block" d="m4 12 5 5L20 6"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+  <p role="status" class="mt-4 min-h-10 text-sm text-balance text-muted">{texts.commands[0][2]}</p>
+</div>
+<script>
+  const panel = document.querySelector<HTMLElement>('#terminal')!;
+  const modes = panel.querySelector<HTMLElement>('[role="group"]')!;
+  const buttons = modes.querySelectorAll('button');
+  const copy = panel.querySelector<HTMLButtonElement>('button[title]')!;
+  const code = panel.querySelector('code')!;
+  const status = panel.querySelector('p')!;
+  const base = code.textContent;
+  let hint = status.textContent;
+  let timer: number;
+  modes.hidden = copy.hidden = false;
+
+  function reset() {
+    window.clearTimeout(timer);
+    copy.removeAttribute('data-copied');
+    status.textContent = hint;
+  }
+
+  buttons.forEach(button => button.addEventListener('click', () => {
+    buttons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+    code.textContent = base + button.dataset.flags!;
+    hint = button.dataset.hint!;
+    reset();
+  }));
+
+  copy.addEventListener('click', async () => {
+    const command = code.textContent!;
+    try {
+      await navigator.clipboard.writeText(command);
+      if (code.textContent !== command) return;
+      reset();
+      copy.setAttribute('data-copied', '');
+      status.textContent = panel.dataset.success!;
+      timer = window.setTimeout(reset, 2200);
+    } catch {
+      if (code.textContent !== command) return;
+      reset();
+      window.getSelection()?.selectAllChildren(code);
+      status.textContent = panel.dataset.manual!;
+    }
+  });
+</script>
