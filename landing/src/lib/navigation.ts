@@ -1,1 +1,1 @@
-export const routes = { home: '/', main: '#main', sitemap: '/sitemap-index.xml' } as const;
+export const routes = { home: '/', legal: '/legal/', main: '#main', sitemap: '/sitemap-index.xml' } as const;

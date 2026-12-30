@@ -127,6 +127,16 @@ export default defineConfig({
 
 En el módulo de servidor, usa `import { API_KEY } from 'astro:env/server'`. Reserva `astro:env/client` para campos con `context: 'client'` y `access: 'public'`. Documenta la variable en el README y usa un valor ficticio en `.env.example`.
 
+### Auxiliares de Node
+
+Agrupa módulos ESM en `scripts/<ámbito>/` y resuelve rutas desde `import.meta.url`. Conserva la ayuda, los argumentos funcionales y los códigos de salida. Conserva los comandos nativos de Astro (incluido `astro check` cuando exista) sin lanzadores ni argumentos de entorno. Solo el propietario decide personalizarlos. Para auxiliares que necesiten archivo, fija la ruta en `package.json` y separa destinos con sufijos como `:dev` y `:prod`. Desde terminal, otros scripts y CI usa `pnpm run <script>` con los argumentos funcionales, sin pedir, buscar ni aceptar otra ruta. Valida lectura y variables antes de actuar. Esto incluye futuras tareas `security:*`.
+
+Si una prueba necesita `.env.test`, coloca `node --env-file=.env.test` antes de las opciones de Node, conserva alias y patrones y prepara datos ficticios en esa ruta en CI. Para aislar credenciales, pasa la ruta fija desde el manifiesto y usa `parseEnv` sobre el archivo sin mezclar `process.env`. Ni `--env-file` ni `process.loadEnvFile()` garantizan aislamiento. Mantén el entorno habitual de Astro y del proveedor sin archivos temporales para compilar o desplegar.
+
+### Si el proyecto incorpora Turso
+
+Usa el [contrato de destino, simulación y pruebas](../README.md#si-el-proyecto-incorpora-turso).
+
 ## Textos: una fuente de verdad
 
 Para proyectos de un idioma, **todo texto propio visible se define en `src/lib/texts.ts`**: títulos, párrafos, botones, navegación, `aria-label`, `alt`, placeholders, validaciones, carga, vacío, errores y metadatos. Las páginas y componentes solo lo consumen.
@@ -252,4 +262,3 @@ Usar HTML semántico, etiquetas de formularios, nombres accesibles centralizados
 Conservar el formato de los archivos existentes. Para código nuevo sin formato establecido, usar dos espacios, comillas simples en TS/JS e imports directos. Estos detalles se fijan como convención nueva porque los proyectos actuales tienen estilos de formato distintos.
 
 En el proyecto definitivo, actualizar uso, herramientas y configuración en `README.md`, contribuciones y commits en `CONTRIBUTING.md` y convenciones técnicas y responsabilidades de IA en `AGENTS.md`. En esta biblioteca, mantener también las referencias de preparación. Las convenciones deben describir reglas vigentes, no convertirse en un historial de tareas.
-

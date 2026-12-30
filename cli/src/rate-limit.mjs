@@ -91,10 +91,10 @@ test('limita por dirección y comunica el tiempo de espera', async () => {
 }
 
 export function rateGuide({ rateLimit, output }) {
-  if (!rateLimit) return ['', '## Límites de solicitudes', '',
+  if (!rateLimit) return ['', '### Límites de solicitudes', '',
     'Sin límites configurados. Si se necesitan, usa `rate-limiter-flexible` en la aplicación salvo petición expresa del propietario de usar el alojamiento.'];
   return [
-    '', '## Límites de solicitudes', '',
+    '', '### Límites de solicitudes', '',
     'El middleware de Astro aplica `rate-limiter-flexible` con ' + rateLimit.points
       + ' solicitudes por IP cada ' + rateLimit.duration + ' segundos por instancia. La cuota se comparte entre rutas bajo demanda.',
     'El exceso devuelve HTTP 429 con `Retry-After` en segundos. Ajusta la política en `src/lib/server/rate-limit.ts`.',

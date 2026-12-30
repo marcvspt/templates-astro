@@ -2,12 +2,13 @@
 
 Biblioteca personal de documentación, configuraciones y ejemplos para iniciar proyectos con Astro, TypeScript estricto y Tailwind CSS 4.
 
+## Qué puedes hacer
+
 La [CLI @marcvspt/templates-astro](cli/README.md) crea proyectos nuevos y permite aplicar la plantilla a un proyecto Astro existente con confirmación y copia de seguridad. También puedes adoptar los archivos manualmente. La raíz no tiene manifiesto ni lockfile. El paquete de la CLI vive en `cli/` y el manifiesto de ejemplo para la adopción manual en `config/`.
 
-> [!WARNING]
-> **TypeScript 7 y Astro Check.** [`@astrojs/check` 0.9.12](https://registry.npmjs.org/@astrojs/check/0.9.12) aún no admite TypeScript 7. Por eso el perfil predeterminado omite `astro check` en local y en CI. Un build correcto no garantiza la comprobación de tipos de los archivos `.astro`.
+## Cómo empezar
 
-## Inicio con el asistente
+### Inicio con el asistente
 
 Desde la carpeta donde quieras crear el proyecto, con Node 26 o posterior y pnpm 12.31.0, ejecuta en PowerShell:
 
@@ -25,11 +26,61 @@ Al terminar, el asistente te ofrece elegir skills con AutoSkills de midudev e in
 
 Consulta los [perfiles y ejemplos](cli/README.md). Para distribuir una nueva versión de `@marcvspt/templates-astro`, sigue la guía para [publicar la CLI manualmente en npm](cli/README.md#publicar-la-cli-manualmente-en-npm). La [landing del paquete](landing/README.md) se desarrolla y despliega por separado en `landing/`.
 
+## Tecnologías y arquitectura
+
+La CLI usa módulos nativos de Node. Combina las fuentes de `config/`, `markdown/` y `src/` con las opciones del perfil y genera un manifiesto por destino. La base manual prerenderiza con Astro y usa Tailwind mediante Vite. El asistente también permite renderizado bajo demanda con adaptador.
+
+## Desarrollo local
+
+Desde la raíz puedes simular la generación sin instalar dependencias. Para mantener la [CLI](cli/README.md#desarrollo-local) o la [landing](landing/README.md#desarrollo-local) usa el directorio de cada producto. Antes del primer arranque revisa [el entorno](#variables-de-entorno).
+
+> [!WARNING]
+> **TypeScript 7 y Astro Check.** [`@astrojs/check` 0.9.12](https://registry.npmjs.org/@astrojs/check/0.9.12) aún no admite TypeScript 7. Por eso el perfil predeterminado omite `astro check` en local y en CI. Un build correcto no garantiza la comprobación de tipos de los archivos `.astro`.
+
+## Variables de entorno
+
+| Nombre | Finalidad | Obligatoria | Alcance | Entorno |
+| --- | --- | --- | --- | --- |
+| `NODE_ENV` | Modo del destino y la landing | Sí | Proceso de servidor | `development`, `test` o `production` según la tarea |
+| `SITE_URL` | Origen de la landing | Opcional | Servidor, público | Configuración y build |
+
 En cada proyecto, ya sea generado o adoptado manualmente, verifica que `NODE_ENV` corresponda al entorno. Los flags `DEV_*` son opcionales y la plantilla no activa ninguno. Declara las variables de aplicación en `env.schema` con `envField` de `astro/config` y consúmelas desde `astro:env/server` o `astro:env/client`. Consulta [Variables de entorno](markdown/README.base.md#variables-de-entorno) y el [ejemplo de la landing](landing/README.md#variables-de-entorno).
 
-La CLI y los scripts independientes usan las [API nativas de Node.js](https://nodejs.org/api/environment_variables.html) para gestionar el entorno. Si necesitan cargar un archivo, usa `--env-file` o `process.loadEnvFile()`.
+La CLI y los scripts independientes usan las [API nativas de Node.js](https://nodejs.org/api/environment_variables.html) para gestionar el entorno.
 
-## Organización
+Conserva los comandos nativos de Astro (incluido `astro check` cuando exista) sin lanzadores ni argumentos de entorno. Solo el propietario decide personalizarlos. Para auxiliares que necesiten archivo, fija la ruta en `package.json` y separa destinos con sufijos como `:dev` y `:prod`. Desde terminal, otros scripts y CI usa `pnpm run <script>` con los argumentos funcionales, sin pedir, buscar ni aceptar otra ruta. Valida lectura y variables antes de actuar. Esto incluye futuras tareas `security:*`.
+
+Si una prueba necesita `.env.test`, coloca `node --env-file=.env.test` antes de las opciones de Node, conserva alias y patrones y prepara datos ficticios en esa ruta en CI. Para aislar credenciales, pasa la ruta fija desde el manifiesto y usa `parseEnv` sobre el archivo sin mezclar `process.env`. Ni `--env-file` ni `process.loadEnvFile()` garantizan aislamiento. Mantén el entorno habitual de Astro y del proveedor sin archivos temporales para compilar o desplegar.
+
+## Comandos
+
+| Comando | Directorio y finalidad | Requisitos y efectos |
+| --- | --- | --- |
+| `pnpx @marcvspt/templates-astro@latest` | Carpeta padre, abrir el asistente | Descarga la CLI y permite escribir el destino. |
+| `node ./cli/src/index.mjs demo --defaults --dry-run` | Raíz, revisar el plan | Node 26, sin red ni escritura del proyecto. |
+| `pnpm run test` | `cli/`, comprobar el generador | Usa memoria y directorios temporales. |
+| `pnpm install` | Landing o destino, preparar dependencias | Genera o actualiza el lockfile local. |
+| `pnpm run dev` | Landing o destino, desarrollo | Con dependencias, inicia el servidor local. |
+| `pnpm run build` | Landing o destino, producción | Compila con el entorno configurado. |
+| `pnpm run preview` | Landing o destino, revisión local | Sirve el build si el adaptador lo admite. |
+| `pnpm run astro` | Landing o destino, CLI de Astro | Efecto según el subcomando. |
+| `pnpm run ci` | `cli/`, `landing/` o destino con integridad | Instalación congelada y fases del manifiesto. |
+| `pnpm run security` | Cada producto o destino con seguridad | Auditoría del lockfile y escáneres con Docker. |
+
+### Antes de enviar cambios
+
+Desde la raíz, ejecuta los mismos comandos que [integridad](.github/workflows/ci.yml) y [seguridad](.github/workflows/security.yml) para ambos productos. También puedes entrar en cada carpeta y omitir `--dir`.
+
+```sh
+pnpm --dir cli run ci
+pnpm --dir landing run ci
+pnpm --dir cli run security
+pnpm --dir landing run security
+```
+
+Integridad instala con `pnpm install --frozen-lockfile`, ejecuta las pruebas del generador en `cli/` y compila el sitio en `landing/`. Seguridad audita el lockfile de la carpeta activa y revisa el repositorio completo con Bearer y TruffleHog. Requiere Git inicializado, Docker en ejecución con contenedores Linux y acceso a los registros. Si falla, revisa el paso indicado antes del push. Consulta [los controles por plataforma](cli/README.md#repositorio-y-controles-previos-al-despliegue).
+
+## Organización del proyecto
 
 ```text
 README.md                 Uso de esta biblioteca y pasos de instalación
@@ -39,6 +90,8 @@ cli/                      Asistente, generadores y manifiesto del paquete npm
 landing/                  Sitio estático independiente de presentación de la CLI
 markdown/                 Plantillas documentales y referencias de preparación
 config/                   Configuraciones para copiar o fusionar en el destino
+scripts/                  Controles compartidos por la CLI, la landing y los destinos
+.github/workflows/        Actions de esta biblioteca
 src/                      Código y estilos de ejemplo
 ```
 
@@ -58,17 +111,18 @@ Los nombres de páginas y archivos deben estar siempre en inglés. El contenido 
 | [config/tsconfig.json](config/tsconfig.json) | Copiar como `tsconfig.json` en la raíz del destino. |
 | [config/pnpm-workspace.yaml](config/pnpm-workspace.yaml) | Copiar como `pnpm-workspace.yaml` en la raíz del destino. |
 | [config/.gitignore](config/.gitignore) | Copiar o fusionar como `.gitignore` en la raíz del destino. |
-| [config/workflows/ci.yml](config/workflows/ci.yml) y [security.yml](config/workflows/security.yml) | Bases opcionales de GitHub Actions. Para adopción manual, copiar las elegidas en `.github/workflows/` y ajustar los scripts. La CLI adapta los controles a cada plataforma. |
+| [config/workflows/ci.yml](config/workflows/ci.yml) y [security.yml](config/workflows/security.yml) | Bases opcionales de GitHub Actions. Para adopción manual, copiar las elegidas en `.github/workflows/` junto con sus auxiliares de la fila siguiente. La CLI adapta los controles a cada plataforma. |
+| [scripts/ci.mjs](scripts/ci.mjs) y [scripts/security.mjs](scripts/security.mjs) | Copiar solo el archivo de cada control elegido en `scripts/` y añadir a los scripts de `package.json` la entrada correspondiente, `"ci": "node scripts/ci.mjs"` o `"security": "node scripts/security.mjs"`. |
 | [config/licenses/](config/licenses/) | Textos de [SPDX v3.29.0](https://github.com/spdx/license-list-data/tree/v3.29.0/text) para generar únicamente el `LICENSE` elegido. Para adopción manual copia el texto como `LICENSE`, completa el aviso de titularidad si procede y fija el identificador en el manifiesto. |
 | [src/](src/) | Copiar los archivos necesarios a `src/` del destino. |
 
 Los tres documentos de la raíz describen esta biblioteca y permanecen aquí. El sufijo `.base.md` identifica el material reutilizable.
 
-## Crear un proyecto manualmente
+### Crear un proyecto manualmente
 
 Los comandos siguientes los ejecuta el propietario. Esta sección describe un proyecto nuevo; para uno existente, utiliza el procedimiento de fusión indicado más abajo.
 
-### 1. Crear el destino
+#### 1. Crear el destino
 
 Desde la carpeta que contendrá el nuevo proyecto, ejecuta:
 
@@ -80,9 +134,9 @@ Elige una plantilla mínima y la carpeta del producto. La base manual requiere N
 
 Este mínimo corresponde a esa opción de pnpm. No confirma por sí solo la compatibilidad entre Node, Astro, Tailwind y las integraciones. Las decisiones y opciones están en [ALWAYS.base.md](markdown/ALWAYS.base.md).
 
-### 2. Copiar los archivos
+#### 2. Copiar los archivos
 
-Puedes copiar según la tabla anterior o usar este bloque de PowerShell. Ejecútalo desde la raíz de esta biblioteca y sustituye `C:/ruta/my-project` por la carpeta del proyecto recién creado.
+Puedes copiar según la tabla de adopción o usar este bloque de PowerShell. Ejecútalo desde la raíz de esta biblioteca y sustituye `C:/ruta/my-project` por la carpeta del proyecto recién creado.
 
 **El bloque escribe los tres documentos, las cinco configuraciones, incluido `package.json`, y los ejemplos de `src/`; sustituye archivos del mismo nombre. Úsalo en un destino nuevo y revisa antes cualquier archivo que hayas editado allí.**
 
@@ -112,7 +166,7 @@ Copy-Item -LiteralPath (Join-Path $templateRoot 'src') -Destination $projectRoot
 
 El bloque convierte las referencias entre las tres plantillas a sus nombres finales. Si copias manualmente, realiza también esa conversión. Las carpetas `markdown/` y `config/` de la biblioteca no se copian al producto: sus archivos se seleccionan y se ubican en las rutas de destino indicadas.
 
-### 3. Adaptar el producto
+#### 3. Adaptar el producto
 
 - Desde la raíz del proyecto nuevo, ejecuta `pnpx autoskills` y comprueba que incluya `security-audit` de Cloudflare. Sigue «Skills del proyecto» del README del destino tanto si usas la CLI como si copias las plantillas manualmente.
 - Completa los campos `{{...}}` de los documentos y `src/lib/texts.ts`.
@@ -126,9 +180,9 @@ El bloque convierte las referencias entre las tres plantillas a sus nombres fina
 
 La comprobación completa de adopción está en [GUIDE.base.md](markdown/GUIDE.base.md).
 
-### 4. Instalar y comprobar
+#### 4. Instalar y comprobar
 
-El [manifiesto base](config/package.json) fija Astro `7.5.4`, TypeScript `7.1.2`, Tailwind CSS y su plugin Vite `4.3.5` y sitemap `3.7.8`. Antes de copiarlo comprueba las versiones estables en npm y sus requisitos. La CLI consulta las versiones de las dependencias directas al crear cada destino y las fija en su manifiesto. La simulación usa las referencias locales.
+El [manifiesto base](config/package.json) fija las versiones exactas de Astro, TypeScript 7, Tailwind CSS, su plugin Vite y sitemap. Antes de copiarlo comprueba las versiones estables en npm y sus requisitos. La CLI consulta las versiones de las dependencias directas al crear cada destino y las fija en su manifiesto. La simulación usa las referencias locales.
 
 Después de copiar y adaptar el manifiesto, instala desde la raíz del proyecto destino:
 
@@ -149,35 +203,86 @@ Para continuar el desarrollo, usa `pnpm run dev`. Solicita una URL inexistente y
 
 El build no sustituye la comprobación de tipos. Si incorporas esa herramienta, configura y documenta su script real; no anuncies pruebas, lint o check que aún no existan.
 
-## Adoptar partes en un proyecto existente
+### Adoptar partes en un proyecto existente
 
-Si acabas de utilizar `pnpm create astro@latest`, puedes [aplicar la plantilla desde el proyecto existente](cli/README.md#aplicar-la-plantilla-a-un-proyecto-astro-existente). El asistente muestra los reemplazos, solicita confirmación explícita y guarda una copia de los archivos afectados antes de sustituirlos. El manifiesto se sustituye completo.
+Si acabas de utilizar `pnpm create astro@latest`, puedes [aplicar la plantilla desde el proyecto existente](cli/README.md#aplicar-la-plantilla-a-un-proyecto-astro-existente). El asistente muestra los reemplazos, solicita confirmación explícita y guarda una copia de los archivos afectados antes de sustituirlos. El manifiesto se sustituye completo. Si debes conservar scripts personalizados, utiliza la fusión manual.
 
-Para una fusión manual, no ejecutes el bloque de copia completo. Revisa el manifiesto y las configuraciones reales, compara los archivos necesarios y fusiona sus cambios individualmente. Conserva adaptador, versiones, contenido, alias, variables y arquitectura del producto salvo que una migración forme parte de la tarea.
+Para una fusión manual, no ejecutes el bloque de copia completo. Revisa el manifiesto y las configuraciones reales, compara los archivos necesarios y fusiona sus cambios individualmente. Conserva scripts personalizados, adaptador, versiones, contenido, alias, variables y arquitectura del producto salvo que una migración forme parte de la tarea.
 
 Para migrar pruebas existentes, sigue la [guía de fusión por archivo](markdown/GUIDE.base.md#fusionar-en-un-repositorio-existente). La CLI separa lógica, salida compilada y navegador en `tests/unit/`, `tests/site/` y `tests/e2e/` según el [perfil elegido](cli/README.md#árbol-y-scripts-por-perfil). La base manual mantiene sus cuatro scripts. Solo se genera TypeScript 7. Puedes cambiarlo manualmente en el destino.
 
 Para reutilizar solo robots o ampliar el perfil a SSR, consulta [GUIDE.base.md](markdown/GUIDE.base.md) y [ALWAYS.base.md](markdown/ALWAYS.base.md). React, autenticación, correo, datos y RSS son opciones documentadas; no están implementados en el ejemplo.
 
-## Mantenimiento y verificación de la biblioteca
+## Seguridad y privacidad
+
+No incluyas credenciales en los ejemplos, capturas ni registros. La CLI no genera servicios privados.
+
+### Límites de solicitudes
+
+La CLI ofrece `--rate-limit` con un adaptador de servidor. El control corresponde a `rate-limiter-flexible` en la aplicación salvo petición expresa de usar el alojamiento. Consulta la [configuración de la cuota](cli/README.md#límites-de-solicitudes).
+
+### Si el proyecto incorpora Turso
+
+Referencia para una ampliación futura. La biblioteca y los perfiles actuales no incluyen base de datos ni estos scripts. Conserva `db/seed.js` y aplica `db/schemas/NN-nombre.sql` en orden numérico para una base vacía. No renombres archivos privados. Reserva `db:seed:key` para productos que generen claves.
+
+Fragmento de `package.json` para un seed ya implementado
+
+```json
+{
+  "scripts": {
+    "db:seed:dev": "node db/seed.js dev .env.development",
+    "db:seed:prod": "node db/seed.js prod .env.production"
+  }
+}
+```
+
+Desde la raíz del producto, el propietario valida localmente configuración e insumos sin crear cliente, conectar ni escribir.
+
+```sh
+pnpm run db:seed:dev --dry-run
+pnpm run db:seed:prod --dry-run
+```
+
+Sin `--dry-run` se aplica el seed. Confirma la identidad de la base por separado, pues el nombre del archivo no la verifica. Elige únicamente la operación autorizada. Debe poder repetirse sin borrar datos ni reiniciar la base.
+
+```sh
+pnpm run db:seed:dev
+pnpm run db:seed:prod
+```
+
+Usa `parseArgs` y `parseEnv` de `node:util`. Permite `--help` sin archivo. Exige el par destino y archivo del manifiesto, rechaza argumentos desconocidos y un segundo archivo. Lee solo el archivo indicado en un objeto aislado, sin entorno heredado, otros archivos ni valores predeterminados. Antes de crear el cliente valida la lectura, `TURSO_DB_URL` remota con `libsql://` o `https://` sin credenciales incrustadas y `TURSO_DB_TOKEN` no vacío. Evita efectos al importar, cierra el cliente en `finally` y devuelve un código no exitoso ante fallos sin revelar secretos ni errores crudos del proveedor.
+
+Prueba ambos destinos con archivos temporales ficticios y cliente simulado. Cubre rutas con espacios, archivo ausente o ilegible, argumentos extra, variables inválidas, entorno heredado contradictorio, `--help`, `--dry-run`, repetición, fallos y cierre. Comprueba que no haya red ni escrituras reales y que la ayuda y la simulación nunca creen cliente.
+
+## SEO y rastreo
+
+La base manual permite el rastreo en `/robots.txt` y anuncia `/sitemap-index.xml`. El asistente permite [elegir cada recurso por separado](cli/README.md#rss-sitemap-y-robots), incluido RSS.
+
+## Verificación
+
+### Mantenimiento y verificación de la biblioteca
 
 Prioriza `node:test` y `node:assert/strict` para las pruebas unitarias y de integración. Añade casos de error y regresión junto con los cambios de comportamiento. El propietario ejecuta `pnpm run test` desde `cli/` para comprobar el generador en memoria. El resultado esperado es una suite sin fallos. Desde la raíz de la biblioteca, `node ./cli/src/index.mjs demo --defaults --dry-run` muestra la selección y los archivos sin crear `demo/`. La comprobación de cada destino se hace por separado según su README.
+
+Aquí se revisan archivos, enlaces, imports, sintaxis JSON y coherencia documental. La compilación y la revisión visual necesitan un destino configurado. Las versiones del análisis son evidencia histórica, no una combinación instalada y validada en esta biblioteca.
+
+## Despliegue
+
+No hay alojamiento ni despliegue confirmado de esta biblioteca. Sus cambios no actualizan automáticamente proyectos que ya copiaron las plantillas. Consulta el [despliegue de la landing](landing/README.md#despliegue) y la [publicación del paquete](cli/README.md#publicar-la-cli-manualmente-en-npm).
+
+## Solución de problemas
+
+Si la simulación muestra otra versión de pnpm, revisa la detección o fija `--pnpm-version`. Sin versión detectada la simulación usa el mínimo de `allowBuilds`.
+
+## Colaboración
 
 - [AGENTS.md](AGENTS.md) define el contexto y las reglas de trabajo aquí.
 - [CONTRIBUTING.md](CONTRIBUTING.md) define la revisión y los mensajes de commit.
 - Las reglas del futuro producto se mantienen en `markdown/AGENTS.base.md`; los ejemplos detallados, en `markdown/CONVENTIONS.base.md`.
 - Los paquetes y la compatibilidad se documentan en `markdown/ALWAYS.base.md`; el procedimiento de adopción, en `markdown/GUIDE.base.md`.
 
-Aquí se revisan archivos, enlaces, imports, sintaxis JSON y coherencia documental. La compilación y la revisión visual necesitan un destino configurado. Las versiones del análisis son evidencia histórica, no una combinación instalada y validada en esta biblioteca.
-
-No hay alojamiento ni despliegue confirmado de esta biblioteca. Sus cambios no actualizan automáticamente proyectos que ya copiaron las plantillas.
-
 ## Licencia
 
 La biblioteca y la landing comparten la [GNU General Public License, versión 3](LICENSE). La CLI incluye [una copia](cli/LICENSE) en el paquete de npm.
 
 Para el proyecto generado, la CLI permite elegir una licencia SPDX, declarar `UNLICENSED` u omitir la declaración con `none` (opción inicial).
-
-## Límites de solicitudes
-
-La CLI ofrece `--rate-limit` con un adaptador de servidor. El control corresponde a `rate-limiter-flexible` en la aplicación salvo petición expresa de usar el alojamiento. Consulta la [configuración de la cuota](cli/README.md#límites-de-solicitudes).

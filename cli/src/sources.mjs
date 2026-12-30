@@ -6,6 +6,7 @@ const paths = [
   ...spdx.map(id => 'config/licenses/' + id + '.txt'),
   'config/.gitignore', 'config/package.json', 'config/tsconfig.json',
   'config/pnpm-workspace.yaml', 'config/astro.config.mjs',
+  'scripts/ci.mjs', 'scripts/security.mjs',
   'config/workflows/ci.yml', 'config/workflows/security.yml',
   'markdown/AGENTS.base.md', 'markdown/CONTRIBUTING.base.md', 'markdown/README.base.md',
   'src/components/Footer.astro', 'src/components/Header.astro', 'src/components/Hero.astro',

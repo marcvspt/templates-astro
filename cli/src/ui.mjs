@@ -13,8 +13,8 @@ export const error = text => color('1;91', text);
 const descriptions = {
   UNLICENSED: 'UNLICENSED (declaración explícita)',
   github: 'GitHub', gitlab: 'GitLab', gitea: 'Gitea', gogs: 'Gogs (Drone CI)',
-  auto: 'Detectar por URL HTTPS o SSH', ci: 'Integridad del sitio',
-  security: 'Seguridad (pnpm audit, Bearer, TruffleHog)',
+  auto: 'Detectar por URL HTTPS o SSH', ci: 'Integridad (pnpm run ci)',
+  security: 'Seguridad (pnpm run security, requiere Docker en local)',
   robots: 'robots.txt.ts', sitemap: 'Sitemap XML', rss: 'RSS (/rss.xml)',
   dark: 'Modo oscuro del sistema', content: 'Content Collections',
   'open-graph': 'Open Graph', none: 'Ninguno',

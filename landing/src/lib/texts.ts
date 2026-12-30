@@ -5,6 +5,19 @@ export const texts = {
   menu: 'Menú del proyecto',
   licenseIntro: 'Este proyecto está licenciado bajo los términos de la',
   licenseName: 'GNU General Public License v3.0',
+  legal: {
+    title: 'Privacidad, cookies y condiciones de uso',
+    intro: 'Templates Astro presenta el generador y te permite copiar comandos. Puedes consultar el sitio sin registrarte ni realizar pagos.',
+    sections: [
+      ['Datos de navegación', 'Para entregarte cada página, el servidor recibe tu dirección IP y la ruta solicitada. Tu navegador también puede enviar información sobre su versión y sistema operativo. El proveedor de alojamiento puede registrar estas solicitudes para detectar errores y proteger el servicio.'],
+      ['Cookies y almacenamiento', 'El código de este sitio no instala cookies ni utiliza almacenamiento local para recordar tus opciones. No incluye publicidad, herramientas de analítica ni píxeles de seguimiento. Al recargar la portada, el selector vuelve al modo inicial.'],
+      ['Portapapeles', 'Al pulsar el botón de copia, la página intenta escribir el comando elegido en tu portapapeles. No lee el contenido anterior ni envía tu selección al servidor. Si el navegador impide la copia, puedes copiar el texto manualmente.'],
+      ['Enlaces externos', 'La documentación, el repositorio y la licencia se abren en GitHub. La ficha del paquete se abre en npm. Al seguir esos enlaces, el servicio de destino recibe tu solicitud y aplica su propia política de privacidad.'],
+      ['Tus derechos', 'Si se aplica el RGPD, puedes solicitar al responsable acceso a tus datos, su rectificación o supresión y la limitación del tratamiento. Según el caso, también puedes oponerte al tratamiento o solicitar la portabilidad. Puedes presentar una reclamación ante la autoridad de protección de datos de tu país de residencia habitual o de trabajo en la UE.'],
+      ['Condiciones de uso', 'Copiar un comando no lo ejecuta. Al ejecutarlo en tu terminal, pnpx puede descargar el paquete desde el registro configurado. El asistente puede crear o reemplazar archivos. Revisa el plan y conserva una copia de tus cambios antes de confirmar.'],
+    ],
+    license: 'El uso, la modificación y la distribución del código de esta web y del generador se rigen por la',
+  },
   intro: 'Crea tu proyecto Astro con TypeScript estricto y Tailwind CSS. Elige el resto desde tu terminal.',
   modes: 'Modo de ejecución',
   commands: [

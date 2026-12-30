@@ -166,7 +166,7 @@ test('la portada tiene ruta y título', () => {
 
 export default defineConfig({
   testDir: './tests/e2e',
-  webServer: { command: 'pnpm dev --host 127.0.0.1 --port 4321', url: 'http://127.0.0.1:4321' },
+  webServer: { command: 'pnpm run dev --host 127.0.0.1 --port 4321', url: 'http://127.0.0.1:4321' },
   use: { baseURL: 'http://127.0.0.1:4321' },
 });
 `;

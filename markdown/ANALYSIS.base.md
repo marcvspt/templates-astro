@@ -6,6 +6,8 @@ Revisión original documentada del **14 de octubre de 2026**. Las tablas describ
 
 Excluidos por petición: `marcvspt`, `assets-animaciones-web` e `iocdb-share`. `marcvspt-web` es distinto de `marcvspt` y sí se analizó. La biblioteca actual separa documentación reutilizable en `markdown/`, configuraciones en `config/` y ejemplos en `src/`.
 
+Para adoptar hoy la base consulta el [manifiesto vigente](../config/package.json) y la [guía de adopción](GUIDE.base.md).
+
 ## Comparación técnica
 
 | Proyecto | Salida y adaptador configurados | Interactividad | Textos | Extras relevantes |
@@ -60,8 +62,8 @@ Los cinco manifiestos declaran Node `>=24.0.0`, Astro `7.3.5`, Tailwind y su plu
 Los enlaces siguientes son contexto histórico opcional y dependen de conservar las carpetas vecinas. Las instrucciones de adopción no dependen de ellos:
 
 - CSIRT: fuente histórica `csirt-landing-master/`, no disponible actualmente en la ubicación vecina original. Se conservan como referencia los archivos revisados: `AGENTS.md`, `CONTRIBUTING.md`, `README.md`, `package.json`, `src/styles/global.css` y `src/lib/texts.ts`.
-- CyberEvents: [AGENTS](../../cyberevents-mx/AGENTS.md), [CONTRIBUTING](../../cyberevents-mx/CONTRIBUTING.md), [README](../../cyberevents-mx/README.md), [paquetes](../../cyberevents-mx/package.json), [estilos](../../cyberevents-mx/src/styles/global.css), [navegación](../../cyberevents-mx/src/lib/navigation.ts), [robots](../../cyberevents-mx/src/pages/robots.txt.ts).
-- CyberThreat: [AGENTS](../../cyberthreat-ai/AGENTS.md), [CONTRIBUTING](../../cyberthreat-ai/CONTRIBUTING.md), [README](../../cyberthreat-ai/README.md), [paquetes](../../cyberthreat-ai/package.json), [textos](../../cyberthreat-ai/src/lib/texts.ts), [configuración](../../cyberthreat-ai/astro.config.mjs).
+- CyberEvents. La fuente histórica `cyberevents-mx/` ya no está disponible en su ubicación original. Se revisaron `AGENTS.md`, `CONTRIBUTING.md`, `README.md`, `package.json`, `src/styles/global.css`, `src/lib/navigation.ts` y `src/pages/robots.txt.ts`.
+- CyberThreat: [AGENTS](../../cyberthreat-ai/AGENTS.md), [CONTRIBUTING](../../cyberthreat-ai/CONTRIBUTING.md), [README](../../cyberthreat-ai/README.md), [paquetes](../../cyberthreat-ai/package.json), `src/lib/texts.ts` (ruta histórica ya no disponible), [configuración](../../cyberthreat-ai/astro.config.mjs).
 - Sitio personal: [AGENTS](../../marcvspt-web/AGENTS.md), [CONTRIBUTING](../../marcvspt-web/CONTRIBUTING.md), [README](../../marcvspt-web/README.md), [paquetes](../../marcvspt-web/package.json), [estilos](../../marcvspt-web/src/styles/global.css), [robots](../../marcvspt-web/src/pages/robots.txt.ts).
 - Open PRP: [AGENTS](../../open-prp/AGENTS.md), [CONTRIBUTING](../../open-prp/CONTRIBUTING.md), [README](../../open-prp/README.md), [paquetes](../../open-prp/package.json), [estilos](../../open-prp/src/styles/global.css), [alias](../../open-prp/tsconfig.json).
 
@@ -72,4 +74,3 @@ La revisión no ejecutó instalaciones, builds, consultas externas de los produc
 La entrega original documentó una revisión de sus 24 archivos mediante inspección y comprobaciones de solo lectura: sintaxis JSON, resolución de imports locales del ejemplo, enlaces locales de los documentos, cierre de bloques Markdown y espacios finales. También registró el contraste de los datos de la tabla con los cinco manifiestos. Este registro histórico no certifica la reorganización posterior; el procedimiento vigente de verificación de la biblioteca está en [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 No se compiló la base Astro. Sus campos `{{...}}`, el dominio y el enlace de repositorio ficticios deben personalizarse antes de usarla; la instalación y el build corresponden al propietario en el proyecto destino.
-

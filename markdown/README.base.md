@@ -11,12 +11,16 @@
 - {{IMPLEMENTED_CAPABILITY_1}}
 - {{IMPLEMENTED_CAPABILITY_2}}
 
+## Cómo empezar
+
+{{FIRST_USER_ACTION_AND_EXPECTED_RESULT}}
+
 ## Tecnologías y arquitectura
 
 | Capa | Implementación |
 | --- | --- |
 | Framework | Astro; versiones exactas en `package.json` y `pnpm-lock.yaml`. |
-| Lenguaje | TypeScript 7.1.2 con la configuración estricta de Astro. |
+| Lenguaje | TypeScript 7 con la configuración estricta de Astro. |
 | Estilos | Tailwind CSS 4 mediante `@tailwindcss/vite`. |
 | Renderizado | {{STATIC_OR_SERVER_AND_PRERENDERED_ROUTES}} |
 | Interactividad | {{NATIVE_SCRIPTS_OR_REACT_ISLANDS}} |
@@ -38,7 +42,7 @@ Documenta aquí la elección de paquetes y el perfil real del proyecto. No deduc
 - pnpm 12.31.0 por defecto. Fijar la versión elegida en `packageManager` de `package.json`. Si se conserva `allowBuilds` en `pnpm-workspace.yaml`, requiere pnpm 10.26.0 o posterior.
 - {{EXTERNAL_DEVELOPMENT_SERVICES_OR_REMOVE}}
 
-Ejecuta desde la raíz del repositorio:
+Revisa [las variables de entorno](#variables-de-entorno) antes de arrancar. Desde la raíz ejecuta
 
 ```sh
 pnpm install
@@ -70,27 +74,11 @@ pnpx skills add cloudflare/security-audit-skill --skill security-audit
 
 Comprueba que el agente reconoce `security-audit` al iniciar una sesión nueva. Instalar la skill no ejecuta una auditoría.
 
-### Pruebas
+## Variables de entorno
 
-Añade o actualiza pruebas automatizadas con cada cambio de comportamiento. Prioriza [`node:test`](https://nodejs.org/docs/latest-v26.x/api/test.html) con `node:assert/strict` para las pruebas unitarias y de integración. Cubre el comportamiento esperado, los límites y los errores. Al corregir un defecto, añade una prueba que lo reproduzca y comprueba que pasa con la corrección.
-
-Usa otro ejecutor solo si hay una necesidad concreta o una suite existente que lo justifique. Las pruebas de navegador complementan las unitarias. Mantén las pruebas independientes del orden de ejecución y de servicios externos reales.
-
-<!-- Describe las suites que existen, sus rutas y sus requisitos. Separa lógica, revisión del build y navegador. -->
-
-### Comandos disponibles
-
-<!-- Mantener solo scripts realmente presentes en package.json. -->
-
-| Comando | Uso |
-| --- | --- |
-| `pnpm install` | Instalar dependencias y generar o actualizar el lockfile. |
-| `pnpm run dev` | Desarrollo local. |
-| `pnpm run build` | Compilación de producción. |
-| `pnpm run preview` | Previsualización del último build. |
-| `pnpm run astro` | Acceso a la CLI de Astro. |
-
-### Variables de entorno
+| Nombre | Finalidad | Obligatoria | Alcance | Entorno |
+| --- | --- | --- | --- | --- |
+| `NODE_ENV` | Modo de ejecución | Sí | Proceso de servidor | Desarrollo, pruebas, producción |
 
 `NODE_ENV` es obligatorio. Usa `NODE_ENV=development` para el desarrollo local, `NODE_ENV=test` para las pruebas y `NODE_ENV=production` para compilar y servir la versión de producción. Si la herramienta ya establece el valor adecuado, no hace falta duplicarlo.
 
@@ -100,9 +88,21 @@ Declara cada variable de la aplicación en `env.schema` de `astro.config.mjs` co
 
 Importa las variables de servidor desde `astro:env/server`, incluidos los secretos. Usa `astro:env/client` solo para datos públicos necesarios en el navegador. Evita leer variables propias con `process.env` o `import.meta.env` en la aplicación. Si la configuración necesita un valor antes de cargar los módulos virtuales, valida el entorno del proceso con el mismo campo del esquema y documenta esa lectura.
 
-Para scripts independientes de Node.js, usa `process.env` y valida los valores que recibas. Si necesitas cargar un archivo, puedes usar `node --env-file=.env script.mjs` o `process.loadEnvFile()` al inicio del script.
+Conserva los comandos nativos de Astro (incluido `astro check` cuando exista) sin lanzadores ni argumentos de entorno. Solo el propietario decide personalizarlos. Para auxiliares que necesiten archivo, fija la ruta en `package.json` y separa destinos con sufijos como `:dev` y `:prod`. Desde terminal, otros scripts y CI usa `pnpm run <script>` con los argumentos funcionales, sin pedir, buscar ni aceptar otra ruta. Valida lectura y variables antes de actuar. Esto incluye futuras tareas `security:*`.
 
-## Organización
+Si una prueba necesita `.env.test`, coloca `node --env-file=.env.test` antes de las opciones de Node, conserva alias y patrones y prepara datos ficticios en esa ruta en CI. Para aislar credenciales, pasa la ruta fija desde el manifiesto y usa `parseEnv` sobre el archivo sin mezclar `process.env`. Ni `--env-file` ni `process.loadEnvFile()` garantizan aislamiento. Mantén el entorno habitual de Astro y del proveedor sin archivos temporales para compilar o desplegar.
+
+## Comandos
+
+| Comando | Finalidad | Requisitos y efectos |
+| --- | --- | --- |
+| `pnpm install` | Preparar el proyecto | Node y pnpm compatibles. Actualiza dependencias y lockfile. |
+| `pnpm run dev` | Desarrollo local | Con dependencias, inicia el servidor. |
+| `pnpm run build` | Compilar para producción | Con dependencias, escribe `dist/`. |
+| `pnpm run preview` | Vista previa local | Sirve el último build. |
+| `pnpm run astro` | CLI de Astro | Con dependencias, efecto según subcomando. |
+
+## Organización del proyecto
 
 <!-- Ajustar este árbol a los archivos reales; no crear carpetas vacías para completarlo. -->
 
@@ -124,7 +124,7 @@ src/
 
 Los módulos de servidor, UI, dominio, contenido e idiomas se añaden cuando se necesitan; las convenciones técnicas están en [AGENTS.base.md](AGENTS.base.md).
 
-## Editar contenido y estilos
+### Editar contenido y estilos
 
 - **Textos:** `src/lib/texts.ts`; no escribir frases de UI directamente en páginas o componentes. Si el proyecto usa varios idiomas, documentar los diccionarios que sustituyen al catálogo único.
 - **Marca e idioma:** `src/lib/site.ts`, consumiendo el catálogo de textos.
@@ -149,13 +149,19 @@ En `src/components/Footer.astro`, muestra el copyright con el año actual calcul
 
 Define el enlace en `src/lib/links.ts` y comprueba que cualquier visitante pueda leer la licencia sin iniciar sesión.
 
-## Imágenes y SEO
+## Seguridad y privacidad
 
-Mantén `src/pages/404.astro` adaptada al diseño, el tono y los idiomas del proyecto. Abre una URL inexistente y comprueba que devuelve HTTP 404, incluye `noindex` y permite volver a la portada correcta con el teclado. Repite la comprobación en el alojamiento final.
+Mantén los secretos fuera del cliente, del repositorio y de los registros.
 
-Para imágenes locales, usa [`Image` o `Picture` de Astro](https://docs.astro.build/en/guides/images/) y ajusta las variantes al tamaño de visualización. Define el texto alternativo y reserva espacio para evitar saltos. Comprueba en móvil y escritorio el peso descargado y evita la carga diferida de la imagen principal visible al abrir la página.
+### Límites de solicitudes
 
-Revisa el título, la descripción y la URL canónica de cada página indexable en el HTML servido. Si hay traducciones, comprueba los enlaces recíprocos entre versiones equivalentes. Verifica los metadatos sociales y los recursos de rastreo que estén habilitados.
+Si el proyecto necesita límites, usa `rate-limiter-flexible` en la aplicación. Solo se delegan al alojamiento por indicación expresa del propietario. Documenta las rutas afectadas, la identidad del cliente, la cuota, la ventana y si el contador se comparte entre instancias. Verifica que el exceso devuelva HTTP 429 con `Retry-After` y que otro cliente conserve su cuota.
+
+### Si el proyecto incorpora Turso
+
+Esta guía solo se aplica si se añade persistencia. Conserva `db/seed.js` y `db/schemas/NN-nombre.sql`. Define en `package.json` los pares fijos `dev .env.development` y `prod .env.production` para cada destino. No renombres archivos privados. Verifica la identidad de la base por separado. Con `--dry-run` valida insumos localmente sin crear cliente, conectar ni escribir. Sin esa opción aplica datos de forma repetible, sin borrados.
+
+Usa `parseArgs` y `parseEnv` de `node:util`. Permite `--help` sin archivo. Exige el par destino y archivo del manifiesto, rechaza argumentos desconocidos y un segundo archivo. Lee solo el archivo indicado en un objeto aislado, sin entorno heredado, otros archivos ni valores predeterminados. Antes de crear el cliente valida la lectura, `TURSO_DB_URL` remota con `libsql://` o `https://` sin credenciales incrustadas y `TURSO_DB_TOKEN` no vacío. Evita efectos al importar, cierra el cliente en `finally` y devuelve un código no exitoso ante fallos sin revelar secretos ni errores crudos del proveedor.
 
 ## SEO y rastreo
 
@@ -163,9 +169,13 @@ Revisa el título, la descripción y la URL canónica de cada página indexable 
 
 Si se adopta la base de esta biblioteca, `/robots.txt` permite el rastreo y anuncia `/sitemap-index.xml`, generado por `@astrojs/sitemap` durante el build. Comprobar su cobertura en rutas dinámicas SSR. RSS requiere una implementación independiente; no se obtiene por instalar sitemap.
 
-## Límites de solicitudes
+### Imágenes y SEO
 
-Si el proyecto necesita límites, usa `rate-limiter-flexible` en la aplicación. Solo se delegan al alojamiento por indicación expresa del propietario. Documenta las rutas afectadas, la identidad del cliente, la cuota, la ventana y si el contador se comparte entre instancias. Verifica que el exceso devuelva HTTP 429 con `Retry-After` y que otro cliente conserve su cuota.
+Mantén `src/pages/404.astro` adaptada al diseño, el tono y los idiomas del proyecto. Abre una URL inexistente y comprueba que devuelve HTTP 404, incluye `noindex` y permite volver a la portada correcta con el teclado. Repite la comprobación en el alojamiento final.
+
+Para imágenes locales, usa [`Image` o `Picture` de Astro](https://docs.astro.build/en/guides/images/) y ajusta las variantes al tamaño de visualización. Define el texto alternativo y reserva espacio para evitar saltos. Comprueba en móvil y escritorio el peso descargado y evita la carga diferida de la imagen principal visible al abrir la página.
+
+Revisa el título, la descripción y la URL canónica de cada página indexable en el HTML servido. Si hay traducciones, comprueba los enlaces recíprocos entre versiones equivalentes. Verifica los metadatos sociales y los recursos de rastreo que estén habilitados.
 
 ## Verificación
 
@@ -181,6 +191,16 @@ Para cambios de código, configuración o contenido publicado, ejecutar el build
 
 El build no sustituye pruebas de tipos, lint, comportamiento ni validación visual. Los cambios exclusivamente de documentación no requieren compilar.
 
+### Pruebas
+
+Añade o actualiza pruebas automatizadas con cada cambio de comportamiento. Prioriza [`node:test`](https://nodejs.org/docs/latest-v26.x/api/test.html) con `node:assert/strict` para las pruebas unitarias y de integración. Cubre el comportamiento esperado, los límites y los errores. Al corregir un defecto, añade una prueba que lo reproduzca y comprueba que pasa con la corrección.
+
+Mantén `tests/unit/` e integración local en `tests/integration/` independientes de `dist/`. Si existen, comparte soporte en `tests/helpers/` y datos ficticios en `tests/fixtures/`.
+
+Usa otro ejecutor solo si hay una necesidad concreta o una suite existente que lo justifique. Las pruebas de navegador complementan las unitarias. Mantén las pruebas independientes del orden de ejecución y de servicios externos reales.
+
+<!-- Describe las suites que existen, sus rutas y sus requisitos. Separa lógica, revisión del build y navegador. -->
+
 ## Despliegue
 
 Si hay integración continua, documenta los controles habilitados, el runner y los resultados exigidos para el commit que se va a publicar. Comprueba que el proveedor de despliegue espere a que pasen.
@@ -188,6 +208,10 @@ Si hay integración continua, documenta los controles habilitados, el runner y l
 {{CONFIRMED_ENVIRONMENT_BUILD_COMMAND_OUTPUT_DIRECTORY_RUNTIME_ENV_AND_RELEASE_FLOW}}
 
 No confundir el preview local con el servidor de producción. En SSR con Node standalone, documentar el comando de inicio y las variables del runtime. Si la operación necesita una guía extensa, crear `docs/DEPLOY.md` y enlazarla aquí.
+
+## Solución de problemas
+
+Si faltan canónicas o apuntan al dominio de ejemplo, revisa `site` en `astro.config.mjs` y vuelve a compilar.
 
 ## Colaboración
 
@@ -198,4 +222,3 @@ Consulta [CONTRIBUTING.base.md](CONTRIBUTING.base.md) para contribuciones y comm
 {{LICENSE_NAME_AND_LINK_IF_LICENSE_FILE_EXISTS}}
 
 Al adoptar, sustituye esta nota por la decisión del proyecto. Para una licencia SPDX, enlaza `LICENSE` y usa el mismo identificador en `package.json`. Con `UNLICENSED`, declara ese valor en el manifiesto. Con `none`, omite el campo `license`. No heredes la licencia de la herramienta.
-

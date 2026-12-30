@@ -1,9 +1,9 @@
 {
   "name": "templates-astro-landing",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "private": true,
-  "license": "GPL-3.0-only",
   "description": "Página de presentación de @marcvspt/templates-astro",
+  "license": "GPL-3.0-only",
   "type": "module",
   "packageManager": "pnpm@12.31.0",
   "engines": {
@@ -13,6 +13,8 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
+    "ci": "node ../scripts/ci.mjs",
+    "security": "node ../scripts/security.mjs",
     "astro": "astro"
   },
   "dependencies": {

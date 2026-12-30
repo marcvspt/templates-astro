@@ -2,10 +2,11 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, matchesGlob } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { astroProject, overwrite, planChanges } from '../src/destination.mjs';
+import { ciSteps } from '../../scripts/ci.mjs';
 import { orderManifest } from '../src/config.mjs';
 import { options } from '../src/options.mjs';
 import { currentProject, project } from '../src/project.mjs';
@@ -63,6 +64,65 @@ test('el resumen muestra el idioma principal y sus rutas con y sin prefijo', () 
   }
 });
 
+const headings = {
+  'README.md': ['Qué puedes hacer', 'Cómo empezar', 'Tecnologías y arquitectura', 'Desarrollo local',
+    'Variables de entorno', 'Comandos', 'Organización del proyecto', 'Seguridad y privacidad',
+    'SEO y rastreo', 'Verificación', 'Despliegue', 'Solución de problemas', 'Colaboración', 'Licencia'],
+  'CONTRIBUTING.md': ['Preparar una contribución', 'Entorno y dependencias', 'Convenciones del proyecto',
+    'Qué comprobar según el cambio', 'Documentación', 'Mensajes de commit', 'Entrega'],
+  'AGENTS.md': ['Contexto del proyecto', 'Antes de editar', 'Responsabilidades y comandos',
+    'Organización y manifiesto', 'Variables de entorno', 'Base de datos y API', 'Implementación',
+    'Pruebas y validación', 'Documentación y entrega'],
+};
+
+const native = { dev: 'astro dev', build: 'astro build', preview: 'astro preview', astro: 'astro' };
+
+function checkAstro(pkg, check = false) {
+  for (const [name, command] of Object.entries(native)) assert.equal(pkg.scripts[name], command);
+  assert.equal(pkg.scripts.check, check ? 'astro check' : undefined);
+  assert.deepEqual(Object.keys(pkg), Object.keys(orderManifest(pkg)));
+  assert.deepEqual(Object.keys(pkg.scripts), Object.keys(orderManifest(pkg).scripts));
+}
+
+test('la base y la landing conservan los comandos nativos con y sin esquema de entorno', () => {
+  for (const folder of ['config', 'landing']) {
+    const root = new URL('../../' + folder + '/', import.meta.url);
+    const pkg = JSON.parse(readFileSync(new URL('package.json', root), 'utf8'));
+    checkAstro(pkg);
+    assert.deepEqual(Object.keys(pkg.scripts), folder === 'config' ? Object.keys(native)
+      : ['dev', 'build', 'preview', 'ci', 'security', 'astro']);
+    assert.equal(Object.hasOwn(pkg, 'license'), folder === 'landing');
+    for (const deps of [pkg.dependencies, pkg.devDependencies]) {
+      assert.deepEqual(Object.keys(deps), Object.keys(deps).sort());
+    }
+    const config = readFileSync(new URL('astro.config.mjs', root), 'utf8');
+    assert.equal(config.includes('SITE_URL: envField.string'), folder === 'landing');
+  }
+  assert.deepEqual(Object.keys(manifest), ['name', 'version', 'description', 'license', 'type',
+    'packageManager', 'engines', 'bin', 'files', 'scripts', 'publishConfig']);
+  assert.deepEqual(Object.keys(manifest.scripts), ['prepack', 'test', 'ci', 'security']);
+});
+
+test('el entorno de ejecución y las ampliaciones locales mantienen separados Astro y auxiliares', async () => {
+  const minimal = await generate('--tools', 'none', '--features', 'none', '--provider', 'none', '--no-agents');
+  assert.doesNotMatch(minimal['README.md'], /\| .(?:HOST|PORT). \|/);
+  assert.doesNotMatch(minimal['astro.config.mjs'], /envField/);
+  const server = await generate('--server', '--adapter', 'node', '--tools', 'node:test,check',
+    '--no-agents', '--license', 'MIT', '--holder', 'Example Team');
+  assert.match(server['README.md'], /\| .HOST. \|[\s\S]*\| .PORT. \|/);
+  assert.match(server['README.md'], /\[MIT\]\(LICENSE\)/);
+  assert.equal(server['AGENTS.md'], undefined);
+
+  // Ejemplo en memoria de una suite que sí consume archivo, sin añadir opciones a la CLI.
+  const pkg = JSON.parse(server['package.json']);
+  const testCommand = 'node --env-file=.env.test --import ./tests/helpers/register-aliases.mjs '
+    + '--test "tests/unit/**/*.test.mjs" "tests/integration/**/*.test.mjs"';
+  const extended = orderManifest({ ...pkg, scripts: { ...pkg.scripts, test: testCommand } });
+  checkAstro(extended, true);
+  assert.equal(extended.scripts.test, testCommand);
+  assert.equal(extended.scripts.start, 'node ./dist/server/entry.mjs');
+});
+
 async function generate(...args) {
   const plan = await options(['sample', '--defaults', '--pnpm-version', '12.31.0', ...args]);
   const files = project(plan);
@@ -73,10 +133,42 @@ async function generate(...args) {
     assert.deepEqual(Object.keys(deps), Object.keys(deps).sort());
     for (const version of Object.values(deps)) assert.match(version, /^\d+\.\d+\.\d+$/);
   }
-  const listed = [...files['README.md'].matchAll(/^- `pnpm run ([\w:]+)`/gm)].map(match => match[1]);
+  checkAstro(pkg, plan.dev.includes('check'));
+  assert.equal(Object.hasOwn(files, 'AGENTS.md'), plan.agents);
+  for (const [name, command] of Object.entries(pkg.scripts)) {
+    assert.doesNotMatch(name, /^(db|email|assets|security):/);
+    // Ninguna suite actual consume un archivo de entorno.
+    assert.doesNotMatch(command, /--env-file|\.env\b/);
+  }
+  const patterns = [];
+  for (const name of ['test', 'test:site']) {
+    const command = pkg.scripts[name];
+    if (!command) continue;
+    if (command === 'vitest run') {
+      const include = files['vitest.config.ts'].match(/include: \[([^\]]+)\]/)[1];
+      patterns.push(...[...include.matchAll(/'([^']+)'/g)].map(match => match[1]));
+    } else {
+      assert.match(command, /^node --test /);
+      patterns.push(...[...command.matchAll(/"([^"]+)"/g)].map(match => match[1]));
+    }
+  }
+  if (pkg.scripts['test:e2e']) {
+    const config = files['playwright.config.ts'];
+    assert.match(config, /command: 'pnpm run dev --host 127\.0\.0\.1 --port 4321'/);
+    const directory = config.match(/testDir: '\.\/([^']+)'/)[1];
+    patterns.push(directory + '/**/*.spec.ts');
+  }
+  const cases = Object.keys(files).filter(path => /^tests\/.*\.(test|spec)\./.test(path));
+  for (const path of cases) {
+    assert.equal(patterns.filter(pattern => matchesGlob(path, pattern)).length, 1, path);
+  }
+  for (const pattern of patterns) assert.ok(cases.some(path => matchesGlob(path, pattern)), pattern);
+  const listed = [...files['README.md'].matchAll(/^\| `pnpm run ([\w:]+)`/gm)].map(match => match[1]);
   assert.deepEqual(listed, Object.keys(pkg.scripts));
   for (const path of ['README.md', 'CONTRIBUTING.md', ...(plan.agents ? ['AGENTS.md'] : [])]) {
     const doc = files[path];
+    assert.deepEqual([...doc.matchAll(/^## (.+)$/gm)].map(match => match[1]), headings[path]);
+    assert.doesNotMatch(doc, /pnpm run [^\n`]*\.env|undefined/);
     assert.match(doc, /menú hamburguesa/);
     for (const term of ['pie de página', 'nombre completo', 'LICENSE', 'UNLICENSED', 'Todos los derechos reservados', '`none`']) {
       assert.ok(doc.includes(term), path + ' debe documentar ' + term);
@@ -91,7 +183,14 @@ async function generate(...args) {
     assert.doesNotMatch(doc, /\{\{|\.base\.md|<!--|## Preparación|Al adoptar/);
     if (!plan.agents) assert.doesNotMatch(doc, /AGENTS\.md/);
     for (const [, target] of doc.matchAll(/\]\((?!https?:)([^)]+)\)/g)) {
-      assert.ok(Object.hasOwn(files, target), path + ' -> ' + target);
+      const [file, anchor] = target.split('#');
+      const destination = files[file || path];
+      assert.ok(destination, path + ' -> ' + target);
+      if (anchor) {
+        const ids = [...destination.matchAll(/^#+ (.+)$/gm)].map(([, title]) =>
+          title.toLowerCase().replaceAll(' ', '-'));
+        assert.ok(ids.includes(anchor), path + ' -> ' + target);
+      }
     }
     for (const [, script] of doc.matchAll(/pnpm run ([\w:]+)/g)) {
       assert.ok(Object.hasOwn(pkg.scripts, script), script);
@@ -210,7 +309,10 @@ test('ambos controles están marcados por defecto y se respeta el orden del buil
   const ci = files['.github/workflows/ci.yml'];
   assert.ok(files['.github/workflows/security.yml']);
   assert.doesNotMatch(ci, /pnpm run check/);
-  assert.match(ci, /pnpm run test\n.*pnpm run build\n.*pnpm run test:site/);
+  assert.match(ci, /pnpm run ci/);
+  assert.deepEqual(ciSteps(JSON.parse(files['package.json']).scripts), [
+    'install --frozen-lockfile', 'run test', 'run build', 'run test:site',
+  ]);
   assert.ok(files['tests/site/site.test.mjs']);
   assert.doesNotMatch(ci, /12\.30\.1/);
 });
@@ -245,7 +347,8 @@ test('omitir los flujos no deja plantillas ni scripts postbuild', async () => {
 test('el servidor sin herramientas no intenta ejecutar scripts inexistentes', async () => {
   const files = await generate('--server', '--adapter', 'node', '--tools', 'none', '--workflows', 'ci');
   const ci = files['.github/workflows/ci.yml'];
-  assert.match(ci, /pnpm run build/);
+  assert.match(ci, /pnpm run ci/);
+  assert.deepEqual(ciSteps(JSON.parse(files['package.json']).scripts), ['install --frozen-lockfile', 'run build']);
   assert.doesNotMatch(ci, /pnpm run (test|check|lint|e2e)/);
 });
 
@@ -264,11 +367,19 @@ for (const provider of ['github', 'gitlab', 'gitea', 'gogs']) {
       const scripts = JSON.parse(files['package.json']).scripts;
       assert.equal(Boolean(files['tests/site/site.test.mjs']), selected.includes('ci'));
       assert.equal(Boolean(scripts['test:site']), selected.includes('ci'));
-      assert.equal(yaml.includes('pnpm install --frozen-lockfile'), selected.includes('ci'));
-      assert.equal(yaml.includes('pnpm run build'), selected.includes('ci'));
-      assert.equal(yaml.includes('pnpm run test:site'), selected.includes('ci'));
-      for (const step of ['pnpm audit --audit-level high', 'ghcr.io/bearer/', 'ghcr.io/trufflesecurity/', '--no-verification --fail']) {
-        assert.equal(yaml.includes(step), selected.includes('security'), step);
+      for (const key of ['ci', 'security']) {
+        const enabled = selected.includes(key);
+        const path = 'scripts/' + key + '.mjs';
+        assert.equal(scripts[key], enabled ? 'node ' + path : undefined);
+        assert.equal(Object.hasOwn(files, path), enabled);
+        assert.equal(files['README.md'].includes('pnpm run ' + key + '`'), enabled);
+        assert.equal(yaml.includes('pnpm run ' + key), enabled && !(single && key === 'security'));
+      }
+      if (single) {
+        for (const step of ['pnpm audit --audit-level high', 'ghcr.io/bearer/', 'ghcr.io/trufflesecurity/', '--no-verification --fail --fail-on-scan-errors']) {
+          assert.equal(yaml.includes(step), selected.includes('security'), step);
+        }
+        assert.doesNotMatch(yaml, /docker\.sock/);
       }
       for (const [, script] of yaml.matchAll(/pnpm run ([\w:]+)/g)) {
         assert.ok(Object.hasOwn(scripts, script), script);
@@ -291,6 +402,9 @@ for (const rss of [false, true]) {
         assert.ok(site.includes('for (const file of ' + JSON.stringify(endpoints) + ')'));
         const policy = files['src/pages/robots.txt.ts'];
         assert.match(files['src/pages/404.astro'], /noindex/);
+        for (const endpoint of ['rss.xml', 'sitemap-index.xml', 'robots.txt']) {
+          assert.equal(files['README.md'].includes('/' + endpoint), endpoints.includes(endpoint));
+        }
         assert.equal(Boolean(files['src/pages/rss.xml.ts']), rss);
         assert.equal(Boolean(pkg.dependencies['@astrojs/rss']), rss);
         assert.equal(layout.includes('/rss.xml'), rss);
@@ -323,12 +437,12 @@ test('el perfil inicial conserva las reglas y el orden tras añadir la suite del
   const pkg = JSON.parse(files['package.json']);
   assert.deepEqual(Object.keys(pkg), ['name', 'version', 'private', 'description', 'type',
     'packageManager', 'engines', 'scripts', 'dependencies', 'devDependencies']);
-  assert.deepEqual(Object.keys(pkg.scripts), ['dev', 'build', 'preview', 'test', 'test:site', 'astro']);
+  assert.deepEqual(Object.keys(pkg.scripts), ['dev', 'build', 'preview', 'test', 'test:site', 'ci', 'security', 'astro']);
   assert.equal(pkg.scripts['test:site'], 'node --test "tests/site/**/*.test.mjs"');
   assert.equal(pkg.packageManager, 'pnpm@12.31.0');
   assert.deepEqual(pkg.engines, { node: '>=26.0.0' });
   for (const term of ['pnpx autoskills', 'security-audit', 'rama actual', 'SQL completo',
-    'scripts/astro/', 'scripts/email/', 'db/schemas/NN-name.sql', 'db/seed.js', 'tests/integration/',
+    'scripts/astro/', 'scripts/email/', 'db/schemas/NN-nombre.sql', 'db/seed.js', 'tests/integration/',
     'register-aliases.mjs', 'tests/fixtures/', 'TEXTS_GENERAL', 'env.schema', 'rate-limiter-flexible',
     'combobox', 'antetítulos', 'hreflang', 'Mensajes de commit', 'Sin servicios privados']) {
     assert.ok(files['AGENTS.md'].includes(term), term);
@@ -340,13 +454,15 @@ test('sin herramientas, solo integridad estática sin adaptador incorpora prueba
     const files = await generate('--tools', 'none', '--features', 'none', ...extra);
     const site = extra.length === 0;
     const pkg = JSON.parse(files['package.json']);
-    assert.deepEqual(Object.keys(pkg.scripts), ['dev', 'build', 'preview', ...(site ? ['test:site'] : []), 'astro']);
+    assert.deepEqual(Object.keys(pkg.scripts), ['dev', 'build', 'preview', ...(site ? ['test:site'] : []),
+      ...(extra.includes('none') ? [] : extra.includes('security') ? ['security'] : ['ci', 'security']), 'astro']);
     assert.deepEqual(Object.keys(files).filter(path => path.startsWith('tests/')),
       site ? ['tests/site/site.test.mjs'] : []);
     assert.ok(files['src/pages/404.astro']);
     assert.deepEqual(pkg.devDependencies, { typescript: '7.1.2' });
-    assert.doesNotMatch(files['README.md'], /Turso|Clerk|SMTP|Playwright|Chromium|pnpm run test`/);
-    assert.equal(Object.keys(files).some(path => /^(db|scripts|checks|e2e)\//.test(path)), false);
+    assert.match(files['README.md'], /### Si el proyecto incorpora Turso/);
+    assert.doesNotMatch(files['README.md'], /pnpm run db:|Clerk|SMTP|Playwright|Chromium|pnpm run test`/);
+    assert.equal(Object.keys(files).some(path => /^(db|checks|e2e)\//.test(path)), false);
   }
   await assert.rejects(generate('--provider', 'none', '--workflows', 'ci'), /Sin plataforma/);
 });
@@ -376,7 +492,7 @@ for (const provider of ['github', 'gitea', 'gitlab', 'gogs']) {
       '--tools', 'playwright,eslint,prettier,node:test,check,eslint');
     const { scripts } = JSON.parse(files['package.json']);
     assert.deepEqual(Object.keys(scripts), ['dev', 'build', 'preview', 'check', 'lint', 'lint:fix',
-      'format', 'format:check', 'test', 'test:site', 'test:e2e', 'astro']);
+      'format', 'format:check', 'test', 'test:site', 'test:e2e', 'ci', 'astro']);
     assert.equal(scripts['lint:fix'], scripts.lint + ' --fix');
     assert.equal(scripts['format:check'], scripts.format.replace('--write', '--check'));
     assert.equal(scripts['test:e2e'], 'playwright test');
@@ -387,9 +503,10 @@ for (const provider of ['github', 'gitea', 'gitlab', 'gogs']) {
       assert.ok(files['tests/site/site.test.mjs'].includes(JSON.stringify({ code, href: '/' + code + '/' })));
     }
     const yaml = Object.entries(files).find(([path]) => path.endsWith('.yml'))[1];
-    assert.deepEqual(yaml.match(/pnpm (?:install --frozen-lockfile|run [\w:]+|exec playwright install --with-deps chromium)/g),
-      ['pnpm install --frozen-lockfile', 'pnpm run lint', 'pnpm run test',
-        'pnpm run build', 'pnpm run test:site', 'pnpm exec playwright install --with-deps chromium', 'pnpm run test:e2e']);
+    assert.match(yaml, /pnpm run ci/);
+    const base = ['install --frozen-lockfile', 'run lint', 'run test', 'run build', 'run test:site'];
+    assert.deepEqual(ciSteps(scripts, true), [...base, 'exec playwright install --with-deps chromium', 'run test:e2e']);
+    assert.deepEqual(ciSteps(scripts, false), [...base, 'exec playwright install chromium', 'run test:e2e']);
     assert.doesNotMatch(yaml, /--fix|--write|continue-on-error|allow_failure|\|\| true/);
   });
 }
@@ -413,7 +530,7 @@ test('cada herramienta de edición añade solo su pareja, sin correcciones en CI
   for (const [tool, pair] of [['eslint', ['lint', 'lint:fix']], ['prettier', ['format', 'format:check']]]) {
     const files = await generate('--tools', tool);
     assert.deepEqual(Object.keys(JSON.parse(files['package.json']).scripts),
-      ['dev', 'build', 'preview', ...pair, 'test:site', 'astro']);
+      ['dev', 'build', 'preview', ...pair, 'test:site', 'ci', 'security', 'astro']);
     assert.doesNotMatch(files['.github/workflows/ci.yml'], /lint:fix|pnpm run format/);
   }
 });

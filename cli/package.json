@@ -1,10 +1,10 @@
 {
   "name": "@marcvspt/templates-astro",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Asistente para crear proyectos Astro con pnpm, TypeScript y Tailwind CSS",
+  "license": "GPL-3.0-only",
   "type": "module",
   "packageManager": "pnpm@12.31.0",
-  "license": "GPL-3.0-only",
   "engines": {
     "node": ">=26.0.0"
   },
@@ -18,7 +18,9 @@
   ],
   "scripts": {
     "prepack": "node pack.mjs",
-    "test": "node --test \"tests/**/*.test.mjs\""
+    "test": "node --test \"tests/**/*.test.mjs\"",
+    "ci": "node ../scripts/ci.mjs",
+    "security": "node ../scripts/security.mjs"
   },
   "publishConfig": {
     "access": "public"

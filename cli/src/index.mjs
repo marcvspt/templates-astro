@@ -96,8 +96,11 @@ async function main() {
   await offerSkills(o);
   console.log('  cd ' + o.name);
   if (!o.install) console.log('  pnpm install');
-  console.log('  pnpm dev\n');
+  console.log('  pnpm run dev\n');
   if (o.workflows.length) {
+    console.log('  Antes del push, ejecuta estos controles desde el proyecto.');
+    if (o.workflows.includes('security')) console.log('  Seguridad requiere Git inicializado y Docker en ejecución.');
+    for (const control of o.workflows) console.log('  pnpm run ' + control);
     console.log('  Incluye pnpm-lock.yaml en Git y exige los controles del mismo commit antes de desplegar.');
     if (o.provider === 'gogs') console.log('  Conecta el repositorio de Gogs a Drone CI para activar .drone.yml.');
   }

@@ -6,10 +6,11 @@ import { links } from '@/lib/links.ts';
 import { routes } from '@/lib/navigation.ts';
 import { texts } from '@/lib/texts.ts';
 
-interface Props { missing?: boolean }
-const { missing = false } = Astro.props;
-const title = missing ? texts.missing + ' | ' + site.name : site.title;
-const canonical = Astro.site && !missing ? new URL(routes.home, Astro.site) : undefined;
+interface Props { missing?: boolean; legal?: boolean }
+const { missing = false, legal = false } = Astro.props;
+const heading = missing ? texts.missing : legal ? texts.legal.title : undefined;
+const title = heading ? heading + ' | ' + site.name : site.title;
+const canonical = Astro.site && !heading ? new URL(routes.home, Astro.site) : undefined;
 ---
 <!doctype html>
 <html lang="es" class="scheme-dark">
@@ -18,7 +19,8 @@ const canonical = Astro.site && !missing ? new URL(routes.home, Astro.site) : un
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#080810" />
     <title>{title}</title>
-    <meta name="description" content={missing ? texts.missing : site.description} />
+    <meta name="description" content={legal ? texts.legal.intro : heading ?? site.description} />
+    <meta name="referrer" content="no-referrer" />
     <link rel="icon" href="/mark.svg" type="image/svg+xml" />
     {canonical ? (
       <>
@@ -78,7 +80,10 @@ const canonical = Astro.site && !missing ? new URL(routes.home, Astro.site) : un
     </script>
     <main id="main" tabindex="-1" class="flex-1"><slot /></main>
     <footer class="mx-auto w-full max-w-5xl border-t border-white/10 px-4 py-8 text-center text-sm text-muted">
-      <a href={links.npm} class="hover:text-white">@marcvspt/templates-astro</a>
+      <div class="flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
+        <a href={links.npm} class="hover:text-white">@marcvspt/templates-astro</a>
+        <a href={routes.legal} aria-current={legal ? 'page' : undefined} class="underline underline-offset-4 hover:text-white">{texts.legal.title}</a>
+      </div>
       <p class="mt-3 text-balance leading-relaxed">
         © {new Date().getFullYear()}. {texts.licenseIntro} <a
           href={links.license}

@@ -1,0 +1,25 @@
+name: Integridad
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [cli, landing]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: ${{ matrix.project }}/package.json
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 26
+      - run: pnpm run ci
+        working-directory: ${{ matrix.project }}

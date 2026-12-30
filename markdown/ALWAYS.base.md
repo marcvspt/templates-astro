@@ -61,7 +61,7 @@ Los comandos sin versión explícita requieren revisar compatibilidad al ejecuta
 | SSR en Node propio | `pnpm add --save-exact @astrojs/node` | `output: 'server'` y `adapter: node({ mode: 'standalone' })`; documentar inicio de producción. |
 | Islas React | `pnpm add --save-exact @astrojs/react react react-dom` | Registrar `react()` en integraciones. |
 | Comprobación de tipos | Revisar primero los requisitos de `@astrojs/check`. La CLI conserva TypeScript 7 en todos los perfiles. | Omitir `astro check` con TypeScript 7. Consultar las [excepciones de compatibilidad](../cli/README.md). |
-| Pruebas unitarias y de integración | Priorizar [`node:test`](https://nodejs.org/docs/latest-v26.x/api/test.html) y `node:assert/strict`, incluidos en Node. | Con pruebas unitarias en `tests/unit/`, configurar `node --test "tests/unit/**/*.test.mjs"` como script `test`. Reservar otros ejecutores para necesidades específicas. |
+| Pruebas unitarias y de integración | Priorizar [`node:test`](https://nodejs.org/docs/latest-v26.x/api/test.html) y `node:assert/strict`, incluidos en Node. | Con pruebas unitarias en `tests/unit/`, configurar `node --test "tests/unit/**/*.test.mjs"` como script `test`. Si existe integración local, añade su [patrón específico](CONVENTIONS.base.md#estructura-de-carpetas). Reservar otros ejecutores para necesidades específicas. |
 | Vitest | Elegirlo explícitamente como alternativa para lógica. | Limitar `include` a `tests/unit/**/*.test.ts` y ampliar solo con integración real. |
 | Navegador | Playwright y Chromium si se necesitan. | Separar `test:e2e` de la comprobación de salida `test:site`. |
 | Lint y formato | ESLint y Prettier son independientes. | Usar `lint` y `format:check` para lectura. Reservar `lint:fix` y `format` para cambios locales. |
@@ -72,7 +72,7 @@ Los comandos sin versión explícita requieren revisar compatibilidad al ejecuta
 | Correo SMTP | `pnpm add --save-exact nodemailer` y `pnpm add -D --save-exact @types/nodemailer` | Transporte solo en servidor y variables secretas. |
 | Límites de solicitudes | `pnpm add --save-exact rate-limiter-flexible` | Aplicar en la aplicación salvo petición explícita de usar el alojamiento. Definir identidad, cuota, ventana y respuesta 429 con `Retry-After`. La memoria es por instancia. |
 | Autenticación con Clerk | `pnpm add --save-exact @clerk/astro` | Integración, middleware, variables y rutas protegidas. Añadir `@clerk/localizations` si se usan traducciones. |
-| Turso/libSQL | `pnpm add --save-exact @libsql/client` | Cliente de servidor y repositorios con autorización y SQL parametrizado. |
+| Turso/libSQL | `pnpm add --save-exact @libsql/client` | Cliente de servidor y repositorios con autorización y SQL parametrizado. Consulta el [contrato opcional](../README.md#si-el-proyecto-incorpora-turso). |
 | Markdown progresivo de IA | `pnpm add --save-exact streamdown` | Solo para un flujo que lo necesite, como CyberThreat AI. |
 
 No instalar React para una landing que se resuelve con Astro y scripts nativos, ni RSS para un sitio sin feed. No copiar Clerk, Turso, correo o streaming a todos los proyectos.
@@ -120,4 +120,3 @@ Usar esta tabla durante la preparación y trasladar sus decisiones al `README.md
 | Tema único o varios temas | {{THEME_STRATEGY}} |
 | Colecciones, sitemap dinámico y RSS | {{PUBLIC_CONTENT_STRATEGY}} |
 | Scripts reales de verificación | {{VALIDATION_SCRIPTS}} |
-
