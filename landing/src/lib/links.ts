@@ -4,5 +4,5 @@ export const links = {
   repository,
   docs: repository + '/tree/HEAD/cli#readme',
   npm: 'https://www.npmjs.com/package/@marcvspt/templates-astro',
-  license: repository + '/blob/HEAD/LICENSE',
+  license: repository + '/blob/master/LICENSE',
 } as const;
