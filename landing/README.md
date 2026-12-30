@@ -15,7 +15,9 @@ Conserva el lockfile generado en esta carpeta. La landing usa TypeScript 7.1.2. 
 
 ## Variables de entorno
 
-Usa `NODE_ENV=development` para desarrollo y `NODE_ENV=production` para el build. Si la herramienta ya establece el valor correcto, no hace falta duplicarlo.
+Verifica que `NODE_ENV` corresponda a desarrollo al ejecutar `pnpm run dev` y a producción al ejecutar `pnpm run build`. Si la herramienta ya establece el valor correcto, no hace falta duplicarlo.
+
+En Netlify, deja sin marcar `Contains secret` para `NODE_ENV` y `SITE_URL`. Ambos valores son públicos. Si marcas alguno como secreto, el [escáner de Netlify](https://docs.netlify.com/build/environment-variables/secrets-controller/) puede bloquear el despliegue al encontrar su valor en la documentación o en el sitio generado.
 
 Declara las variables de la aplicación en [astro.config.mjs](astro.config.mjs) con `env.schema` y `envField` de `astro/config`. Usa `astro:env/server` en servidor y reserva `astro:env/client` para datos públicos que necesite el navegador.
 
