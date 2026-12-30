@@ -38,6 +38,8 @@ En Netlify, deja sin marcar `Contains secret` para `NODE_ENV` y `SITE_URL`. Ambo
 
 Declara las variables de la aplicación en [astro.config.mjs](astro.config.mjs) con `env.schema` y `envField` de `astro/config`. Usa `astro:env/server` en servidor y reserva `astro:env/client` para datos públicos que necesite el navegador.
 
+Los scripts personalizados `ci` y `security` empiezan con `node --env-file=../scripts/public.env`. El archivo compartido solo admite valores públicos. Mantén `dev`, `build`, `preview` y `astro` sin argumentos de entorno.
+
 `SITE_URL` es un origen público opcional de servidor. Astro necesita conocerlo antes de cargar los módulos virtuales para configurar `site` y el sitemap. La configuración usa `getEnv` y `validateEnvVariable` de `astro/env/runtime` para leer el entorno del proceso y aplicar el mismo campo del esquema. La portada y `robots.txt` usan el origen ya configurado. El archivo [.env.example](.env.example) documenta el formato. Copiarlo a `.env` por sí solo no configura `site`.
 
 ## Comandos

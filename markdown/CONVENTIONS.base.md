@@ -55,7 +55,7 @@ Este árbol es una guía de ubicación, no una obligación de crear carpetas vac
 - `server/` no se importa desde el navegador. Los repositorios de `modules/` que acceden a BD también son exclusivos de servidor, aunque no estén bajo esa carpeta.
 - No crear `scripts/`, `sections/`, `utils/` o carpetas paralelas para duplicar responsabilidades de `lib/ui/`, `components/` o `lib/`.
 
-Por ejemplo, una función pura de rutas se prueba en `unit/`. Una lectura del catálogo con datos ficticios puede ir en `integration/`. Para incluir ambas suites en Node cuando existan, usar `node --test "tests/unit/**/*.test.mjs" "tests/integration/**/*.test.mjs"`. En Vitest, ampliar `include` con `tests/integration/**/*.test.ts` solo al crear esos casos. La comprobación del HTML compilado y la interacción en navegador tienen entradas independientes.
+Por ejemplo, una función pura de rutas se prueba en `unit/`. Una lectura del catálogo con datos ficticios puede ir en `integration/`. Para incluir ambas suites en Node cuando existan, usar `node --env-file=scripts/test.env --test "tests/unit/**/*.test.mjs" "tests/integration/**/*.test.mjs"`. En Vitest, ampliar `include` con `tests/integration/**/*.test.ts` solo al crear esos casos. La comprobación del HTML compilado y la interacción en navegador tienen entradas independientes.
 
 ## Nombres y contratos
 
@@ -129,9 +129,9 @@ En el módulo de servidor, usa `import { API_KEY } from 'astro:env/server'`. Res
 
 ### Auxiliares de Node
 
-Agrupa módulos ESM en `scripts/<ámbito>/` y resuelve rutas desde `import.meta.url`. Conserva la ayuda, los argumentos funcionales y los códigos de salida. Conserva los comandos nativos de Astro (incluido `astro check` cuando exista) sin lanzadores ni argumentos de entorno. Solo el propietario decide personalizarlos. Para auxiliares que necesiten archivo, fija la ruta en `package.json` y separa destinos con sufijos como `:dev` y `:prod`. Desde terminal, otros scripts y CI usa `pnpm run <script>` con los argumentos funcionales, sin pedir, buscar ni aceptar otra ruta. Valida lectura y variables antes de actuar. Esto incluye futuras tareas `security:*`.
+Agrupa módulos ESM en `scripts/<ámbito>/` y resuelve rutas desde `import.meta.url`. Conserva la ayuda, los argumentos funcionales y los códigos de salida. Conserva `dev`, `build`, `preview`, `check` y `astro` como comandos nativos de Astro. Todo script personalizado de `package.json` debe empezar con `node --env-file=<ruta>` antes de las demás opciones y del ejecutable, incluso si todavía no necesita variables. Fija la ruta por tarea en el manifiesto. Usa sufijos `:dev` y `:prod` para destinos distintos. Desde la terminal, otros scripts y CI ejecuta `pnpm run <script>` solo con argumentos funcionales. Valida las variables antes de actuar.
 
-Si una prueba necesita `.env.test`, coloca `node --env-file=.env.test` antes de las opciones de Node, conserva alias y patrones y prepara datos ficticios en esa ruta en CI. Para aislar credenciales, pasa la ruta fija desde el manifiesto y usa `parseEnv` sobre el archivo sin mezclar `process.env`. Ni `--env-file` ni `process.loadEnvFile()` garantizan aislamiento. Mantén el entorno habitual de Astro y del proveedor sin archivos temporales para compilar o desplegar.
+Versiona únicamente valores públicos en `scripts/public.env` y datos ficticios en `scripts/test.env` (`NODE_ENV=test`). Crea solo los archivos usados y conserva los alias y patrones de prueba. Si falta el archivo, Node se detiene. Las variables heredadas tienen prioridad. Para credenciales usa un archivo privado ignorado por Git, prepáralo también en CI cuando corresponda y usa `parseEnv` sobre ese archivo sin mezclar `process.env` si necesitas aislamiento. Ni `--env-file` ni `process.loadEnvFile()` garantizan aislamiento.
 
 ### Si el proyecto incorpora Turso
 

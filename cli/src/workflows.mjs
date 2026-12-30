@@ -1,7 +1,7 @@
 import { platformName } from './repository.mjs';
 
 function siteChecks(files, pkg, routes, extras) {
-  pkg.scripts['test:site'] = 'node --test "tests/site/**/*.test.mjs"';
+  pkg.scripts['test:site'] = 'node --env-file=scripts/test.env --test "tests/site/**/*.test.mjs"';
   const endpoints = { robots: 'robots.txt', sitemap: 'sitemap-index.xml', rss: 'rss.xml' };
   const expected = extras.filter(key => Object.hasOwn(endpoints, key)).map(key => endpoints[key]);
   files['tests/site/site.test.mjs'] = `import assert from 'node:assert/strict';
@@ -106,7 +106,7 @@ export function workflows(files, o, pkg, routes) {
     templates[key] = files[path];
     delete files[path];
     const script = 'scripts/' + key + '.mjs';
-    if (o.workflows.includes(key)) pkg.scripts[key] = 'node ' + script;
+    if (o.workflows.includes(key)) pkg.scripts[key] = 'node --env-file=scripts/public.env ' + script;
     else delete files[script];
   }
   if (!o.workflows.length) return;

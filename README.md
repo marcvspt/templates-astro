@@ -46,11 +46,11 @@ Desde la raíz puedes simular la generación sin instalar dependencias. Para man
 
 En cada proyecto, ya sea generado o adoptado manualmente, verifica que `NODE_ENV` corresponda al entorno. Los flags `DEV_*` son opcionales y la plantilla no activa ninguno. Declara las variables de aplicación en `env.schema` con `envField` de `astro/config` y consúmelas desde `astro:env/server` o `astro:env/client`. Consulta [Variables de entorno](markdown/README.base.md#variables-de-entorno) y el [ejemplo de la landing](landing/README.md#variables-de-entorno).
 
-La CLI y los scripts independientes usan las [API nativas de Node.js](https://nodejs.org/api/environment_variables.html) para gestionar el entorno.
+La CLI y la landing comparten [scripts/public.env](scripts/public.env) para los controles y el empaquetado. Las pruebas de la CLI cargan [scripts/test.env](scripts/test.env). Las rutas empiezan por `../scripts/` desde cada producto. Consulta la [opción de Node.js](https://nodejs.org/api/cli.html#--env-filefile).
 
-Conserva los comandos nativos de Astro (incluido `astro check` cuando exista) sin lanzadores ni argumentos de entorno. Solo el propietario decide personalizarlos. Para auxiliares que necesiten archivo, fija la ruta en `package.json` y separa destinos con sufijos como `:dev` y `:prod`. Desde terminal, otros scripts y CI usa `pnpm run <script>` con los argumentos funcionales, sin pedir, buscar ni aceptar otra ruta. Valida lectura y variables antes de actuar. Esto incluye futuras tareas `security:*`.
+Conserva `dev`, `build`, `preview`, `check` y `astro` como comandos nativos de Astro. Todo script personalizado de `package.json` debe empezar con `node --env-file=<ruta>` antes de las demás opciones y del ejecutable, incluso si todavía no necesita variables. Fija la ruta por tarea en el manifiesto. Usa sufijos `:dev` y `:prod` para destinos distintos. Desde la terminal, otros scripts y CI ejecuta `pnpm run <script>` solo con argumentos funcionales. Valida las variables antes de actuar.
 
-Si una prueba necesita `.env.test`, coloca `node --env-file=.env.test` antes de las opciones de Node, conserva alias y patrones y prepara datos ficticios en esa ruta en CI. Para aislar credenciales, pasa la ruta fija desde el manifiesto y usa `parseEnv` sobre el archivo sin mezclar `process.env`. Ni `--env-file` ni `process.loadEnvFile()` garantizan aislamiento. Mantén el entorno habitual de Astro y del proveedor sin archivos temporales para compilar o desplegar.
+Versiona únicamente valores públicos en `scripts/public.env` y datos ficticios en `scripts/test.env` (`NODE_ENV=test`). Crea solo los archivos usados y conserva los alias y patrones de prueba. Si falta el archivo, Node se detiene. Las variables heredadas tienen prioridad. Para credenciales usa un archivo privado ignorado por Git, prepáralo también en CI cuando corresponda y usa `parseEnv` sobre ese archivo sin mezclar `process.env` si necesitas aislamiento. Ni `--env-file` ni `process.loadEnvFile()` garantizan aislamiento.
 
 ## Comandos
 
@@ -112,7 +112,7 @@ Los nombres de páginas y archivos deben estar siempre en inglés. El contenido 
 | [config/pnpm-workspace.yaml](config/pnpm-workspace.yaml) | Copiar como `pnpm-workspace.yaml` en la raíz del destino. |
 | [config/.gitignore](config/.gitignore) | Copiar o fusionar como `.gitignore` en la raíz del destino. |
 | [config/workflows/ci.yml](config/workflows/ci.yml) y [security.yml](config/workflows/security.yml) | Bases opcionales de GitHub Actions. Para adopción manual, copiar las elegidas en `.github/workflows/` junto con sus auxiliares de la fila siguiente. La CLI adapta los controles a cada plataforma. |
-| [scripts/ci.mjs](scripts/ci.mjs) y [scripts/security.mjs](scripts/security.mjs) | Copiar solo el archivo de cada control elegido en `scripts/` y añadir a los scripts de `package.json` la entrada correspondiente, `"ci": "node scripts/ci.mjs"` o `"security": "node scripts/security.mjs"`. |
+| [scripts/ci.mjs](scripts/ci.mjs) y [scripts/security.mjs](scripts/security.mjs) | Copiar también [scripts/public.env](scripts/public.env). Copiar el archivo de cada control elegido en `scripts/` y añadir a los scripts de `package.json` la entrada correspondiente, `"ci": "node --env-file=scripts/public.env scripts/ci.mjs"` o `"security": "node --env-file=scripts/public.env scripts/security.mjs"`. |
 | [config/licenses/](config/licenses/) | Textos de [SPDX v3.29.0](https://github.com/spdx/license-list-data/tree/v3.29.0/text) para generar únicamente el `LICENSE` elegido. Para adopción manual copia el texto como `LICENSE`, completa el aviso de titularidad si procede y fija el identificador en el manifiesto. |
 | [src/](src/) | Copiar los archivos necesarios a `src/` del destino. |
 
@@ -230,8 +230,8 @@ Fragmento de `package.json` para un seed ya implementado
 ```json
 {
   "scripts": {
-    "db:seed:dev": "node db/seed.js dev .env.development",
-    "db:seed:prod": "node db/seed.js prod .env.production"
+    "db:seed:dev": "node --env-file=.env.development db/seed.js dev .env.development",
+    "db:seed:prod": "node --env-file=.env.production db/seed.js prod .env.production"
   }
 }
 ```
@@ -250,7 +250,7 @@ pnpm run db:seed:dev
 pnpm run db:seed:prod
 ```
 
-Usa `parseArgs` y `parseEnv` de `node:util`. Permite `--help` sin archivo. Exige el par destino y archivo del manifiesto, rechaza argumentos desconocidos y un segundo archivo. Lee solo el archivo indicado en un objeto aislado, sin entorno heredado, otros archivos ni valores predeterminados. Antes de crear el cliente valida la lectura, `TURSO_DB_URL` remota con `libsql://` o `https://` sin credenciales incrustadas y `TURSO_DB_TOKEN` no vacío. Evita efectos al importar, cierra el cliente en `finally` y devuelve un código no exitoso ante fallos sin revelar secretos ni errores crudos del proveedor.
+Usa `parseArgs` y `parseEnv` de `node:util`. Usa `node --env-file=.env.development` para desarrollo y `node --env-file=.env.production` para producción. Conserva la ruta como argumento de `parseEnv`. Para consultar la ayuda sin archivo usa `node db/seed.js --help`. Exige el par destino y archivo del manifiesto, rechaza argumentos desconocidos y un segundo archivo. Lee solo el archivo indicado en un objeto aislado, sin entorno heredado, otros archivos ni valores predeterminados. Antes de crear el cliente valida la lectura, `TURSO_DB_URL` remota con `libsql://` o `https://` sin credenciales incrustadas y `TURSO_DB_TOKEN` no vacío. Evita efectos al importar, cierra el cliente en `finally` y devuelve un código no exitoso ante fallos sin revelar secretos ni errores crudos del proveedor.
 
 Prueba ambos destinos con archivos temporales ficticios y cliente simulado. Cubre rutas con espacios, archivo ausente o ilegible, argumentos extra, variables inválidas, entorno heredado contradictorio, `--help`, `--dry-run`, repetición, fallos y cierre. Comprueba que no haya red ni escrituras reales y que la ayuda y la simulación nunca creen cliente.
 

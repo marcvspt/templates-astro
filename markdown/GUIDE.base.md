@@ -26,11 +26,11 @@ El [asistente](../cli/README.md#aplicar-la-plantilla-a-un-proyecto-astro-existen
 
 1. En `package.json`, compara versiones, gestor y scripts según [AGENTS.base.md](AGENTS.base.md). Revisa por separado Astro, TypeScript, permisos de pnpm, licencia y rutas de plataforma. El propietario regenera el lockfile con pnpm si cambian dependencias.
 2. Mueve las pruebas de lógica de `tests/` a `tests/unit/`, incluidas las de cuota. Ajusta los imports relativos de `../src/` a `../../src/` y restringe Node o Vitest a la suite elegida. Consulta el [ejemplo de integración](CONVENTIONS.base.md#estructura-de-carpetas).
-3. Si existe, mueve `checks/site.test.mjs` a `tests/site/site.test.mjs` y usa `node --test "tests/site/**/*.test.mjs"` para `test:site`. Revisa la ruta real de salida antes de incorporarlo tras el build.
+3. Si existe, mueve `checks/site.test.mjs` a `tests/site/site.test.mjs` y usa `node --env-file=scripts/test.env --test "tests/site/**/*.test.mjs"` para `test:site`. Revisa la ruta real de salida antes de incorporarlo tras el build.
 4. Mueve los specs de `e2e/` a `tests/e2e/`, cambia `testDir` y renombra el script `e2e` a `test:e2e`. Actualiza los consumidores y prepara Chromium antes de Playwright.
 5. Copia el [auxiliar de integridad](../scripts/ci.mjs) o [de seguridad](../scripts/security.mjs) según los flujos elegidos y registra los comandos de la [tabla de adopción](../README.md#organización-del-proyecto). Compara los pasos de CI con los scripts finales y conserva los controles de seguridad elegidos. Fusiona por separado el uso en README, las reglas permanentes en AGENTS si se usa y la revisión en CONTRIBUTING. Comprueba enlaces y elimina referencias obsoletas.
 
-Conserva los comandos nativos personalizados y revisa los [auxiliares que necesitan archivo](README.base.md#variables-de-entorno), incluidas invocaciones en CI, tareas programadas y otros scripts. En integridad usa `pnpm install --frozen-lockfile` y después las fases disponibles de lógica, build y sitio. Deja check separado.
+Conserva los comandos nativos personalizados y revisa los [scripts personalizados](README.base.md#variables-de-entorno), incluidas invocaciones en CI, tareas programadas y otros scripts. En integridad usa `pnpm install --frozen-lockfile` y después las fases disponibles de lógica, build y sitio. Deja check separado.
 
 ### Si el proyecto incorpora Turso
 

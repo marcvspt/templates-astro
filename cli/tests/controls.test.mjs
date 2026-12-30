@@ -6,6 +6,20 @@ import { security } from '../../scripts/security.mjs';
 
 const present = () => true;
 
+test('los scripts personalizados de la biblioteca cargan archivos versionados', () => {
+  for (const folder of ['cli', 'landing']) {
+    const root = new URL('../../' + folder + '/', import.meta.url);
+    const pkg = JSON.parse(readFileSync(new URL('package.json', root), 'utf8'));
+    for (const [name, command] of Object.entries(pkg.scripts)) {
+      if (['dev', 'build', 'preview', 'check', 'astro'].includes(name)) continue;
+      const file = name === 'test' ? '../scripts/test.env' : '../scripts/public.env';
+      assert.ok(command.startsWith('node --env-file=' + file + ' '), command);
+      const content = readFileSync(new URL(file, root), 'utf8');
+      if (name === 'test') assert.equal(content.trim(), 'NODE_ENV=test');
+    }
+  }
+});
+
 test('los Actions de la biblioteca ejecutan los controles de ambos productos', () => {
   for (const key of ['ci', 'security']) {
     const workflow = readFileSync(new URL('../../.github/workflows/' + key + '.yml', import.meta.url), 'utf8');
@@ -13,7 +27,7 @@ test('los Actions de la biblioteca ejecutan los controles de ambos productos', (
     assert.ok(workflow.includes('pnpm run ' + key));
     for (const folder of ['cli', 'landing']) {
       const pkg = JSON.parse(readFileSync(new URL('../../' + folder + '/package.json', import.meta.url), 'utf8'));
-      assert.equal(pkg.scripts[key], 'node ../scripts/' + key + '.mjs');
+      assert.equal(pkg.scripts[key], 'node --env-file=../scripts/public.env ../scripts/' + key + '.mjs');
       assert.deepEqual(ciSteps(pkg.scripts), ['install --frozen-lockfile', folder === 'cli' ? 'run test' : 'run build']);
     }
   }

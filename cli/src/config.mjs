@@ -46,7 +46,7 @@ export function configure(files, o, routes) {
     imports.push("import " + adapter + " from '@astrojs/" + adapter + "';");
     settings.push('adapter: ' + adapter + (adapter === 'node' ? "({ mode: 'standalone' })" : '()'));
     if (adapter === 'cloudflare') dev.cf = '1.4.0';
-    if (output === 'server' && adapter === 'node') pkg.scripts.start = 'node ./dist/server/entry.mjs';
+    if (output === 'server' && adapter === 'node') pkg.scripts.start = 'node --env-file=scripts/public.env ./dist/server/entry.mjs';
   }
   if (locales.length) {
     settings.push('i18n: { locales: ' + JSON.stringify(locales).replaceAll('"', "'")
@@ -103,7 +103,7 @@ function configureTools(files, o, pkg, dev, homeHref) {
     pkg.engines.node = '>=26.3.0';
     Object.assign(dev, { eslint: '10.17.0', 'eslint-plugin-astro': '3.2.3',
       '@typescript-eslint/parser': '8.79.0' });
-    scripts.lint = 'eslint src';
+    scripts.lint = 'node --env-file=scripts/public.env ./node_modules/eslint/bin/eslint.js src';
     scripts['lint:fix'] = scripts.lint + ' --fix';
     files['eslint.config.mjs'] = `import astro from 'eslint-plugin-astro';
 import parser from '@typescript-eslint/parser';
@@ -117,13 +117,13 @@ export default [
   }
   if (o.dev.includes('prettier')) {
     Object.assign(dev, { prettier: '3.10.3', 'prettier-plugin-astro': '1.1.2' });
-    scripts.format = 'prettier --write src';
-    scripts['format:check'] = 'prettier --check src';
+    scripts.format = 'node --env-file=scripts/public.env ./node_modules/prettier/bin/prettier.cjs --write src';
+    scripts['format:check'] = 'node --env-file=scripts/public.env ./node_modules/prettier/bin/prettier.cjs --check src';
     files['.prettierrc.json'] = json({ plugins: ['prettier-plugin-astro'], singleQuote: true,
       overrides: [{ files: '*.astro', options: { parser: 'astro' } }] });
   }
   if (o.dev.includes('node:test')) {
-    scripts.test = 'node --test "tests/unit/**/*.test.mjs"';
+    scripts.test = 'node --env-file=scripts/test.env --test "tests/unit/**/*.test.mjs"';
     const header = 'src/components/Header.astro';
     const helper = files[header].match(/^const normalizePath = .*;$/m)?.[0];
     if (!helper) throw new Error('No se encontró normalizePath en Header.astro.');
@@ -147,7 +147,7 @@ test('compara rutas sin alterar los segmentos internos', () => {
   }
   if (o.dev.includes('vitest')) {
     dev.vitest = '5.1.2';
-    scripts.test = 'vitest run';
+    scripts.test = 'node --env-file=scripts/test.env ./node_modules/vitest/vitest.mjs run';
     files['vitest.config.ts'] = "import { getViteConfig } from 'astro/config';\n\nexport default getViteConfig({ test: { include: ['tests/unit/**/*.test.ts'] } });\n";
     files['tests/unit/home.test.ts'] = `import { expect, test } from 'vitest';
 import { SITE_PAGES } from '@/lib/navigation.ts';
@@ -160,7 +160,7 @@ test('la portada tiene ruta y título', () => {
   }
   if (o.dev.includes('playwright')) {
     dev['@playwright/test'] = '1.66.1';
-    scripts['test:e2e'] = 'playwright test';
+    scripts['test:e2e'] = 'node --env-file=scripts/test.env ./node_modules/@playwright/test/cli.js test';
     files['.gitignore'] += '\nplaywright-report/\ntest-results/\n';
     files['playwright.config.ts'] = `import { defineConfig } from '@playwright/test';
 

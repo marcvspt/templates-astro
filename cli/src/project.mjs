@@ -176,6 +176,13 @@ export async function currentProject(o, request = fetch) {
 
 function finalize(o, { files, routes, pkg }) {
   const manifest = orderManifest(pkg);
+  const commands = Object.values(manifest.scripts);
+  if (commands.some(command => command.startsWith('node --env-file=scripts/public.env '))) {
+    files['scripts/public.env'] = '# Solo valores públicos. Conserva el entorno de cada tarea.\n';
+  }
+  if (commands.some(command => command.startsWith('node --env-file=scripts/test.env '))) {
+    files['scripts/test.env'] = 'NODE_ENV=test\n';
+  }
   files['package.json'] = json(manifest);
   documents(files, o, manifest, routes);
   for (const [path, content] of Object.entries(files)) {

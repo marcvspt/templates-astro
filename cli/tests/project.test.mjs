@@ -107,20 +107,22 @@ test('el entorno de ejecución y las ampliaciones locales mantienen separados As
   const minimal = await generate('--tools', 'none', '--features', 'none', '--provider', 'none', '--no-agents');
   assert.doesNotMatch(minimal['README.md'], /\| .(?:HOST|PORT). \|/);
   assert.doesNotMatch(minimal['astro.config.mjs'], /envField/);
+  assert.equal(minimal['scripts/public.env'], undefined);
+  assert.equal(minimal['scripts/test.env'], undefined);
   const server = await generate('--server', '--adapter', 'node', '--tools', 'node:test,check',
     '--no-agents', '--license', 'MIT', '--holder', 'Example Team');
   assert.match(server['README.md'], /\| .HOST. \|[\s\S]*\| .PORT. \|/);
   assert.match(server['README.md'], /\[MIT\]\(LICENSE\)/);
   assert.equal(server['AGENTS.md'], undefined);
 
-  // Ejemplo en memoria de una suite que sí consume archivo, sin añadir opciones a la CLI.
+  // Ejemplo en memoria de una suite con alias y archivo privado, sin añadir opciones a la CLI.
   const pkg = JSON.parse(server['package.json']);
   const testCommand = 'node --env-file=.env.test --import ./tests/helpers/register-aliases.mjs '
     + '--test "tests/unit/**/*.test.mjs" "tests/integration/**/*.test.mjs"';
   const extended = orderManifest({ ...pkg, scripts: { ...pkg.scripts, test: testCommand } });
   checkAstro(extended, true);
   assert.equal(extended.scripts.test, testCommand);
-  assert.equal(extended.scripts.start, 'node ./dist/server/entry.mjs');
+  assert.equal(extended.scripts.start, 'node --env-file=scripts/public.env ./dist/server/entry.mjs');
 });
 
 async function generate(...args) {
@@ -137,18 +139,20 @@ async function generate(...args) {
   assert.equal(Object.hasOwn(files, 'AGENTS.md'), plan.agents);
   for (const [name, command] of Object.entries(pkg.scripts)) {
     assert.doesNotMatch(name, /^(db|email|assets|security):/);
-    // Ninguna suite actual consume un archivo de entorno.
-    assert.doesNotMatch(command, /--env-file|\.env\b/);
+    if (Object.hasOwn(native, name) || name === 'check') continue;
+    const file = name.startsWith('test') ? 'scripts/test.env' : 'scripts/public.env';
+    assert.ok(command.startsWith('node --env-file=' + file + ' '), command);
+    assert.ok(files[file], file);
   }
   const patterns = [];
   for (const name of ['test', 'test:site']) {
     const command = pkg.scripts[name];
     if (!command) continue;
-    if (command === 'vitest run') {
+    if (command === 'node --env-file=scripts/test.env ./node_modules/vitest/vitest.mjs run') {
       const include = files['vitest.config.ts'].match(/include: \[([^\]]+)\]/)[1];
       patterns.push(...[...include.matchAll(/'([^']+)'/g)].map(match => match[1]));
     } else {
-      assert.match(command, /^node --test /);
+      assert.match(command, /^node --env-file=scripts\/test\.env --test /);
       patterns.push(...[...command.matchAll(/"([^"]+)"/g)].map(match => match[1]));
     }
   }
@@ -170,6 +174,7 @@ async function generate(...args) {
     assert.deepEqual([...doc.matchAll(/^## (.+)$/gm)].map(match => match[1]), headings[path]);
     assert.doesNotMatch(doc, /pnpm run [^\n`]*\.env|undefined/);
     assert.match(doc, /menú hamburguesa/);
+    assert.ok(doc.includes('node --env-file='));
     for (const term of ['pie de página', 'nombre completo', 'LICENSE', 'UNLICENSED', 'Todos los derechos reservados', '`none`']) {
       assert.ok(doc.includes(term), path + ' debe documentar ' + term);
     }
@@ -212,7 +217,7 @@ test('la 404 se conserva con la opción antigua y enlaza la portada con prefijo'
 test('el perfil inicial usa el ejecutor de Node sin dependencias de Vitest', async () => {
   const files = await generate();
   const pkg = JSON.parse(files['package.json']);
-  assert.equal(pkg.scripts.test, 'node --test "tests/unit/**/*.test.mjs"');
+  assert.equal(pkg.scripts.test, 'node --env-file=scripts/test.env --test "tests/unit/**/*.test.mjs"');
   assert.equal(pkg.devDependencies.vitest, undefined);
   assert.equal(pkg.devDependencies.typescript, '7.1.2');
   assert.equal(pkg.devDependencies['@astrojs/check'], undefined);
@@ -241,7 +246,7 @@ test('la preparación de skills se incluye incluso sin AGENTS.md ni herramientas
 
 test('Vitest requiere una selección explícita y no sustituye silenciosamente a Node', async () => {
   const files = await generate('--tools', 'vitest');
-  assert.equal(JSON.parse(files['package.json']).scripts.test, 'vitest run');
+  assert.equal(JSON.parse(files['package.json']).scripts.test, 'node --env-file=scripts/test.env ./node_modules/vitest/vitest.mjs run');
   assert.equal(files['tests/unit/normalize-path.test.mjs'], undefined);
   assert.ok(files['tests/unit/home.test.ts'].includes("from '@/lib/navigation.ts'"));
   assert.ok(files['vitest.config.ts'].includes("include: ['tests/unit/**/*.test.ts']"));
@@ -370,7 +375,7 @@ for (const provider of ['github', 'gitlab', 'gitea', 'gogs']) {
       for (const key of ['ci', 'security']) {
         const enabled = selected.includes(key);
         const path = 'scripts/' + key + '.mjs';
-        assert.equal(scripts[key], enabled ? 'node ' + path : undefined);
+        assert.equal(scripts[key], enabled ? 'node --env-file=scripts/public.env ' + path : undefined);
         assert.equal(Object.hasOwn(files, path), enabled);
         assert.equal(files['README.md'].includes('pnpm run ' + key + '`'), enabled);
         assert.equal(yaml.includes('pnpm run ' + key), enabled && !(single && key === 'security'));
@@ -438,7 +443,7 @@ test('el perfil inicial conserva las reglas y el orden tras añadir la suite del
   assert.deepEqual(Object.keys(pkg), ['name', 'version', 'private', 'description', 'type',
     'packageManager', 'engines', 'scripts', 'dependencies', 'devDependencies']);
   assert.deepEqual(Object.keys(pkg.scripts), ['dev', 'build', 'preview', 'test', 'test:site', 'ci', 'security', 'astro']);
-  assert.equal(pkg.scripts['test:site'], 'node --test "tests/site/**/*.test.mjs"');
+  assert.equal(pkg.scripts['test:site'], 'node --env-file=scripts/test.env --test "tests/site/**/*.test.mjs"');
   assert.equal(pkg.packageManager, 'pnpm@12.31.0');
   assert.deepEqual(pkg.engines, { node: '>=26.0.0' });
   for (const term of ['pnpx autoskills', 'security-audit', 'rama actual', 'SQL completo',
@@ -476,7 +481,7 @@ test('servidor con cuota, React y Vitest mantiene los tipos y el inicio según a
       'packageManager', 'engines', 'scripts', 'dependencies', 'devDependencies']);
     assert.deepEqual(Object.keys(pkg.scripts), ['dev', 'build', 'preview', ...(adapter === 'node' ? ['start'] : []),
       'check', 'test', 'test:e2e', 'astro']);
-    if (adapter === 'node') assert.equal(pkg.scripts.start, 'node ./dist/server/entry.mjs');
+    if (adapter === 'node') assert.equal(pkg.scripts.start, 'node --env-file=scripts/public.env ./dist/server/entry.mjs');
     for (const type of ['@types/react', '@types/react-dom']) {
       assert.ok(pkg.devDependencies[type]);
       assert.equal(pkg.dependencies[type], undefined);
@@ -495,7 +500,7 @@ for (const provider of ['github', 'gitea', 'gitlab', 'gogs']) {
       'format', 'format:check', 'test', 'test:site', 'test:e2e', 'ci', 'astro']);
     assert.equal(scripts['lint:fix'], scripts.lint + ' --fix');
     assert.equal(scripts['format:check'], scripts.format.replace('--write', '--check'));
-    assert.equal(scripts['test:e2e'], 'playwright test');
+    assert.equal(scripts['test:e2e'], 'node --env-file=scripts/test.env ./node_modules/@playwright/test/cli.js test');
     assert.ok(files['playwright.config.ts'].includes("testDir: './tests/e2e'"));
     assert.ok(files['tests/e2e/home.spec.ts'].includes("page.goto('/en/')"));
     assert.ok(files['tests/e2e/not-found.spec.ts'].includes("toHaveURL('/en/')"));

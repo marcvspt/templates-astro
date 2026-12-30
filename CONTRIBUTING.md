@@ -26,7 +26,7 @@ En `landing/` conserva el lockfile de la aplicación. Edita las bases y sus tran
 
 Los nombres de páginas y archivos deben estar siempre en inglés. La documentación, los textos propios del ejemplo y los commits se redactan en español, sin emojis.
 
-Conserva los comandos nativos de Astro y las personalizaciones del propietario. En auxiliares que necesiten un archivo, fija la ruta por destino en `package.json`. Comprueba que terminal y CI invoquen `pnpm run <script>` sin indicarla. Consulta [Variables de entorno](README.md#variables-de-entorno). Si se requiere aislamiento, usa `parseEnv` sin mezclar credenciales heredadas. Prueba archivos ausentes, valores inválidos y argumentos adicionales con datos ficticios.
+Conserva los comandos nativos de Astro. Comprueba que todo script personalizado de `package.json` empiece con `node --env-file=<ruta>` y que el archivo esté disponible en local y en CI. Mantén los secretos fuera de los archivos versionados. Comprueba que terminal y CI invoquen `pnpm run <script>` sin indicarla. Consulta [Variables de entorno](README.md#variables-de-entorno). Si se requiere aislamiento, usa `parseEnv` sin mezclar credenciales heredadas. Prueba archivos ausentes, valores inválidos y argumentos adicionales con datos ficticios.
 
 ## Qué comprobar según el cambio
 

@@ -60,7 +60,7 @@ Desde `cli/` ejecuta `node ./src/index.mjs demo --defaults --dry-run`. Para desa
 
 ## Variables de entorno
 
-La CLI no requiere archivo de entorno. El destino exige `NODE_ENV` según la tarea. Los comandos nativos de Astro permanecen intactos. Consulta la [convención para auxiliares](../README.md#variables-de-entorno).
+El asistente interactivo no requiere archivo de entorno. Desde `cli/`, `test` usa `node --env-file=../scripts/test.env` y `prepack`, `ci` y `security` usan `node --env-file=../scripts/public.env`. La CLI crea en el destino solo los archivos públicos que requieren sus scripts personalizados. Las pruebas cargan `scripts/test.env` con `NODE_ENV=test` y los demás comandos personalizados usan `scripts/public.env`. El destino exige `NODE_ENV` según la tarea. Los comandos nativos de Astro permanecen intactos. Consulta la [convención para auxiliares](../README.md#variables-de-entorno).
 
 | Nombre | Finalidad | Obligatoria | Alcance | Entorno |
 | --- | --- | --- | --- | --- |
