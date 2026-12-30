@@ -1,5 +1,6 @@
 import { stdin, stdout } from 'node:process';
 import { emitKeypressEvents, clearScreenDown, moveCursor } from 'node:readline';
+import manifest from '../package.json' with { type: 'json' };
 
 export const cancelled = new Error('Cancelado.');
 const color = (code, text) => stdout.isTTY && !('NO_COLOR' in process.env)
@@ -31,7 +32,7 @@ export function banner() {
       console.log([...line].map((c, i) => color('38;5;' + [51, 45, 81, 111, 141, 177, 213][Math.floor(i / 6)], c)).join(''));
     }
   }
-  console.log('  ' + pink('@marcvspt/') + mint('templates-astro') + '\n');
+  console.log('  ' + pink('@marcvspt/') + mint('templates-astro') + soft(' v' + manifest.version) + '\n');
 }
 
 let active = false;

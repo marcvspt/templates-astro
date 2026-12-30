@@ -11,6 +11,14 @@ import { options } from '../src/options.mjs';
 import { currentProject, project } from '../src/project.mjs';
 import { offerSkills } from '../src/skills.mjs';
 import { cancelled } from '../src/ui.mjs';
+import manifest from '../package.json' with { type: 'json' };
+
+test('la ayuda muestra la versión del paquete junto al nombre de la CLI', () => {
+  const cli = fileURLToPath(new URL('../src/index.mjs', import.meta.url));
+  const result = spawnSync(process.execPath, [cli, '--help'], { encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout.trimStart().split(/\r?\n/)[0], `${manifest.name} v${manifest.version}`);
+});
 
 test('las skills se eligen por separado desde el destino y sin aceptación automática', async () => {
   const plan = { root: 'sample', ask: true };
