@@ -91,6 +91,8 @@ pnpx @marcvspt/templates-astro@latest my-blog --defaults --i18n es,en --features
 
 La opción inicial `none` omite el campo `license`. `UNLICENSED` lo establece explícitamente. Ninguna de estas dos opciones genera `LICENSE`. Las demás escriben el identificador en el manifiesto y el texto correspondiente de [SPDX v3.29.0](https://github.com/spdx/license-list-data/tree/v3.29.0/text) en `LICENSE`. Para MIT, BSD-3-Clause e ISC se usa el año actual y el titular indicado. El manifiesto conserva `private: true` en todos los casos.
 
+Antes de publicar, adapta el pie de página según el README generado. La CLI documenta el aviso y deja su configuración en `src/components/Footer.astro` a cargo del proyecto. Para una licencia SPDX, enlaza su nombre completo al texto público de `LICENSE`. Para `UNLICENSED`, añade «Todos los derechos reservados» al copyright. Para `none`, conserva solo el copyright.
+
 ## Límites de solicitudes
 
 La CLI ofrece [rate-limiter-flexible](https://github.com/animir/node-rate-limiter-flexible) 11.10.0 si hay adaptador. El middleware controla las rutas bajo demanda en la aplicación. Solo se delega la cuota al alojamiento por indicación expresa del propietario. La CLI no crea reglas en el proveedor.

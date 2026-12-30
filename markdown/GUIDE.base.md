@@ -56,6 +56,8 @@ Una guía de despliegue separada se añade solo si la operación lo necesita y s
 ## Comprobación final
 
 - [ ] La licencia del proyecto coincide con el manifiesto y el README. Si se eligió una licencia SPDX, el texto y el titular cuando corresponda están en `LICENSE`.
+- [ ] El aviso de [licencia en el pie de página](README.base.md#licencia-en-el-pie-de-página) corresponde a la opción elegida. El enlace, cuando procede, abre el texto del proyecto sin iniciar sesión.
+- [ ] La navegación usa un menú hamburguesa en móvil y enlaces visibles en escritorio. Se puede recorrer con teclado y sin JavaScript.
 - [ ] Si hay límites de solicitudes, se usa `rate-limiter-flexible` salvo excepción solicitada por el propietario. Se revisaron el origen de la IP, la cuota por instancia y la respuesta 429.
 - [ ] Los documentos definitivos elegidos tienen sus nombres finales y enlaces entre ellos válidos.
 - [ ] No quedan campos `{{...}}`, notas de edición, dominios ni enlaces ficticios.

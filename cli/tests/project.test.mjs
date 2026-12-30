@@ -77,12 +77,15 @@ async function generate(...args) {
   assert.deepEqual(listed, Object.keys(pkg.scripts));
   for (const path of ['README.md', 'CONTRIBUTING.md', ...(plan.agents ? ['AGENTS.md'] : [])]) {
     const doc = files[path];
+    assert.match(doc, /menú hamburguesa/);
+    for (const term of ['pie de página', 'nombre completo', 'LICENSE', 'UNLICENSED', 'Todos los derechos reservados', '`none`']) {
+      assert.ok(doc.includes(term), path + ' debe documentar ' + term);
+    }
     if (path !== 'CONTRIBUTING.md') {
       assert.match(doc, /NODE_ENV=development/);
       for (const api of ['env.schema', 'envField', 'astro/config', 'astro:env/server', 'astro:env/client', 'process.loadEnvFile()']) {
         assert.ok(doc.includes(api), path + ' debe documentar ' + api);
       }
-      assert.match(doc, /menú hamburguesa/);
       assert.ok(doc.includes('DEV_*'));
     }
     assert.doesNotMatch(doc, /\{\{|\.base\.md|<!--|## Preparación|Al adoptar/);

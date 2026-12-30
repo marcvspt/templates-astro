@@ -118,6 +118,7 @@ El bloque convierte las referencias entre las tres plantillas a sus nombres fina
 - Completa los campos `{{...}}` de los documentos y `src/lib/texts.ts`.
 - Adapta `name`, `version` y `description` de `package.json`; conserva `private: true` si no vas a publicar el proyecto como paquete. Fija `packageManager` con la versión exacta de pnpm elegida.
 - Sustituye `site` en `astro.config.mjs` y cambia o elimina el enlace ficticio de `src/lib/links.ts`.
+- Adapta el [aviso de licencia del pie de página](markdown/README.base.md#licencia-en-el-pie-de-página). Si eliges una licencia SPDX, enlaza su nombre completo al texto público de `LICENSE`. La plantilla requiere configurar este enlace en el destino.
 - Ajusta identidad, configuración regional, navegación y paleta. Conserva siempre [la página 404](src/pages/404.astro) y adapta su mensaje y enlace de regreso al producto. La CLI también la incluye con `--features none`.
 - Conserva únicamente capacidades, rutas y scripts implementados. El ejemplo asume un sitio público en la raíz `/`.
 - Completa el contexto de `AGENTS.md`; retira su sección de preparación y las notas de edición de los tres documentos.

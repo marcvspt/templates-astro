@@ -38,6 +38,8 @@ Priorizar `node:test` y `node:assert/strict` para pruebas unitarias y de integra
 
 Para cambios de la CLI, revisa el plan desde la raíz con `node ./cli/src/index.mjs demo --defaults --dry-run`. Comprueba el orden del manifiesto con y sin integridad, el aislamiento de las suites y las rutas de sus imports. Contrasta README y CI con los scripts reales de cada perfil, incluidos los que omiten herramientas, proveedor o AGENTS. Para la sobrescritura, comprobar detección de Astro, confirmación, simulación, copia de seguridad y conservación de archivos ajenos en destinos temporales. Revisa también archivos sin seguimiento, que quedan fuera del diff habitual.
 
+Si cambias la navegación o la licencia, revisa las instrucciones del menú móvil y del [aviso del pie de página](markdown/README.base.md#licencia-en-el-pie-de-página) en los tres documentos del destino. Comprueba también README y CONTRIBUTING con `--no-agents` para SPDX, `UNLICENSED` y `none`.
+
 Para comprobar compilación o comportamiento, el propietario prepara un proyecto destino con las versiones y el perfil elegidos y ejecuta sus comandos reales. La revisión de UI incluye móvil, escritorio, teclado, foco, metadatos y rutas afectadas. Un build no sustituye la comprobación de tipos ni la revisión visual.
 
 Las comprobaciones de archivos pueden ejecutarse sin instalar dependencias. Si existe un repositorio Git propio, revisar también estado, diff y `git diff --check`. No modificar la configuración global de Git para acceder a un repositorio padre ajeno.

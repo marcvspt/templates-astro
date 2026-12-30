@@ -139,6 +139,16 @@ Los módulos de servidor, UI, dominio, contenido e idiomas se añaden cuando se 
 
 Si el proyecto incluye una barra de navegación, agrupa los enlaces en un menú hamburguesa en móvil y muéstralos en línea en escritorio. Comprueba que se pueda abrir y cerrar con teclado y pantalla táctil, que Escape devuelva el foco al control y que los enlaces sigan disponibles sin JavaScript.
 
+### Licencia en el pie de página
+
+En `src/components/Footer.astro`, muestra el copyright con el año actual calculado automáticamente. Adapta el aviso a la licencia del proyecto antes de publicar.
+
+- Con una licencia SPDX, muestra su nombre completo como enlace al archivo `LICENSE` del repositorio. Si el repositorio es privado o aún no existe, publica una copia idéntica en el sitio y enlázala.
+- Con `UNLICENSED`, añade «Todos los derechos reservados» sin enlace.
+- Con `none`, muestra solo el copyright en el aviso.
+
+Define el enlace en `src/lib/links.ts` y comprueba que cualquier visitante pueda leer la licencia sin iniciar sesión.
+
 ## Imágenes y SEO
 
 Mantén `src/pages/404.astro` adaptada al diseño, el tono y los idiomas del proyecto. Abre una URL inexistente y comprueba que devuelve HTTP 404, incluye `noindex` y permite volver a la portada correcta con el teclado. Repite la comprobación en el alojamiento final.

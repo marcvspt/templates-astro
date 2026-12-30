@@ -94,6 +94,7 @@ function documents(files, o, pkg, routes) {
       'open-graph': 'Metadatos Open Graph en el layout.', mdx: 'Integración MDX.',
     })[item]),
     '', section('### Navegación móvil'),
+    '', section('### Licencia en el pie de página'),
     '', section('## Imágenes y SEO'),
     ...rateGuide(o),
     ...workflowGuide(o, pkg),

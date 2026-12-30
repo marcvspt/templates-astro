@@ -32,6 +32,8 @@ Incluye las pruebas automatizadas de cada cambio de comportamiento en la misma c
 | Solo documentación | Rutas, enlaces, comandos y coherencia con los archivos reales; diff y espacios. No requiere build. |
 | Código, configuración o contenido publicado | `pnpm run build` y scripts de verificación existentes relacionados con el cambio. |
 | Interfaz o interacción | Build y preview; móvil/escritorio, teclado, foco, estados, navegación entre páginas y regreso. |
+| Navegación principal | Comprobar el menú hamburguesa en móvil y los enlaces visibles en escritorio. Probar teclado, tacto, cierre con Escape, retorno del foco y acceso sin JavaScript. |
+| Licencia o pie de página | Verificar el año automático y el aviso en móvil y escritorio. Con una licencia SPDX, abrir el enlace del nombre completo sin iniciar sesión y comparar el texto con `LICENSE`. Con `UNLICENSED`, comprobar «Todos los derechos reservados» y con `none`, solo el copyright, ambos sin enlace de licencia. |
 | Componente compartido | Revisar sus consumidores y variantes, incluidos los temas e idiomas implementados. |
 | Contenido, SEO o rutas | 404 propia con estado HTTP 404, `noindex` y regreso al inicio, publicados/borradores, URL, metadatos, canónicas, robots y sitemaps; RSS solo si existe. |
 | API, autenticación o datos | Validación del servidor, errores, permisos e aislamiento por usuario; casos límite del dominio. |
