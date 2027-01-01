@@ -1,4 +1,4 @@
-import { constants, copyFileSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, renameSync,
+import { readdirSync, constants, copyFileSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, renameSync,
   rmdirSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { cancelled, confirm } from './ui.mjs';
@@ -51,8 +51,43 @@ function inspect(root, path) {
   }
 }
 
+function protectNotices(root, files) {
+  if (!files['src/lib/legal.ts']) return;
+  const conflict = path => {
+    throw new Error('Posible aviso legal existente en ' + path + '. Se conserva el proyecto. Fusiona manualmente.');
+  };
+  function walk(dir) {
+    for (const item of readdirSync(join(root, dir), { withFileTypes: true })) {
+      const path = dir + '/' + item.name;
+      if (item.isSymbolicLink()) conflict(path);
+      if (item.isDirectory()) {
+        walk(path);
+        continue;
+      }
+      if (/^public\/(?:[^/]+\/)?legal(?:\/|$)/i.test(path)) conflict(path);
+      if (!/\.(astro|mdx?|html?|[cm]?[jt]sx?)$/i.test(path)) continue;
+      const route = path.replace(/^src\/pages\/|^public\//, '').replace(/\.[^.]+$/, '').replace(/\/index$/, '');
+      const dynamic = /^(?:src\/pages|public)\//.test(path)
+        && /^(?:[^/]+\/)?\[[^/]+\]$|\[\.\.\./.test(route);
+      const custom = /legal|privacy|privacidad|cookies?|terms|condiciones|impressum|datenschutz|aviso/i.test(path);
+      const target = Object.hasOwn(files, path);
+      if (dynamic || custom) {
+        if (!target) conflict(path);
+      } else if (!target && !path.startsWith('src/pages/')) continue;
+      const original = readFileSync(join(root, path), 'utf8').replaceAll('\r\n', '\n');
+      if (target && original === files[path]) continue;
+      if (dynamic || custom || /#(?:terms|privacy|cookies)|privacidad|privacy|cookies?|aviso legal|condiciones de uso|\/legal\b/i.test(original)) conflict(path);
+    }
+  }
+  walk('src');
+  const publicDir = stat(join(root, 'public'));
+  if (publicDir?.isSymbolicLink()) conflict('public');
+  if (publicDir?.isDirectory()) walk('public');
+}
+
 export function planChanges(root, files) {
   if (!astroProject(root)) throw new Error('El destino ya no es un proyecto Astro.');
+  protectNotices(root, files);
   return Object.keys(files).sort().map(path => {
     const entry = inspect(root, path);
     const action = !entry ? 'crear' : readFileSync(join(root, path)).equals(Buffer.from(files[path]))

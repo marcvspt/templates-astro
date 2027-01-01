@@ -41,15 +41,17 @@ async function main() {
     ['Idiomas', routesFor(o).map(({ code, href }, i) =>
       code + (i === 0 && o.locales.length ? ' (principal)' : '') + ' ' + href).join(', ')],
     ...endpoints.map(key => [endpointNames[key], o.extras.includes(key) ? success('sí') : 'no']),
+    ['View Transitions', o.viewTransitions ? success('sí · ClientRouter') : 'no'],
     ['Otras opciones', o.extras.filter(key => !endpoints.includes(key)).join(', ') || 'ninguna'],
     ['Herramientas', o.dev.join(', ') || 'ninguna'], ['pnpm', o.pnpm],
     ['Repositorio', platformName(o)], ['Flujos', o.workflows.join(', ') || 'ninguno'],
+    ['Avisos legales', routesFor(o).map(({ href }) => href + 'legal/').join(', ') + ' · borrador · pnpm run legal:check'],
     ['Licencia', o.license],
     ['Límite por IP', o.rateLimit ? o.rateLimit.points + ' solicitudes / ' + o.rateLimit.duration + ' s por instancia' : 'desactivado'],
     ['AGENTS.md', o.agents ? 'sí' : 'no'], ['Git', o.git ? 'sí' : 'no'], ['Instalar', o.install ? 'sí' : 'no'],
   ];
   console.log('\n' + pink('  ' + o.name) + soft('  /  ' + Object.keys(files).length + ' archivos'));
-  for (const [key, value] of summary) console.log(soft('  │ ') + mint(key.padEnd(16)) + value);
+  for (const [key, value] of summary) console.log(soft('  │ ') + mint(key.padEnd(17)) + value);
   if (o.dry) console.log('  Versiones de referencia locales. Al crear el proyecto se consultará npm.');
   if (o.dev.includes('check')) console.log('  Aviso: Astro Check aún no admite TS 7. El script queda fuera de CI.');
   if (o.dev.includes('eslint') || o.framework === 'svelte') {

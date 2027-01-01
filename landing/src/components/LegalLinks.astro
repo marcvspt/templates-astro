@@ -1,0 +1,11 @@
+---
+import { legalHref } from '@/lib/navigation.ts';
+import { texts } from '@/lib/texts.ts';
+---
+<nav aria-label={texts.legal.title}>
+  <ul class="flex flex-wrap gap-x-6 gap-y-3">
+    {texts.legal.sections.map(({ id, title }) => (
+      <li><a class="text-accent underline underline-offset-4 hover:text-white" href={legalHref(id)}>{title}</a></li>
+    ))}
+  </ul>
+</nav>

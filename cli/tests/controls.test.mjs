@@ -12,7 +12,7 @@ test('los scripts personalizados de la biblioteca cargan archivos versionados', 
     const pkg = JSON.parse(readFileSync(new URL('package.json', root), 'utf8'));
     for (const [name, command] of Object.entries(pkg.scripts)) {
       if (['dev', 'build', 'preview', 'check', 'astro'].includes(name)) continue;
-      const file = name === 'test' ? '../scripts/test.env' : '../scripts/public.env';
+      const file = name.startsWith('test') ? '../scripts/test.env' : '../scripts/public.env';
       assert.ok(command.startsWith('node --env-file=' + file + ' '), command);
       const content = readFileSync(new URL(file, root), 'utf8');
       if (name === 'test') assert.equal(content.trim(), 'NODE_ENV=test');
@@ -28,7 +28,8 @@ test('los Actions de la biblioteca ejecutan los controles de ambos productos', (
     for (const folder of ['cli', 'landing']) {
       const pkg = JSON.parse(readFileSync(new URL('../../' + folder + '/package.json', import.meta.url), 'utf8'));
       assert.equal(pkg.scripts[key], 'node --env-file=../scripts/public.env ../scripts/' + key + '.mjs');
-      assert.deepEqual(ciSteps(pkg.scripts), ['install --frozen-lockfile', folder === 'cli' ? 'run test' : 'run build']);
+      assert.deepEqual(ciSteps(pkg.scripts), ['install --frozen-lockfile',
+        ...(folder === 'cli' ? ['run test'] : ['run build', 'run test:site'])]);
     }
   }
 });

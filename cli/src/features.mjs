@@ -1,5 +1,11 @@
-export function features(files, { extras }) {
+export function features(files, { extras, viewTransitions }) {
   const layout = 'src/layouts/BaseLayout.astro';
+  if (viewTransitions) {
+    files[layout] = files[layout]
+      .replace('---\n', "---\nimport { ClientRouter, fade } from 'astro:transitions';\n")
+      .replace('<html ', "<html transition:animate={fade({ duration: '160ms' })} ")
+      .replace('  </head>', '    <ClientRouter fallback="swap" />\n  </head>');
+  }
   const robots = 'src/pages/robots.txt.ts';
   const sitemap = extras.includes('sitemap');
   if (!extras.includes('robots')) delete files[robots];
@@ -82,10 +88,11 @@ const { Content } = await render(post);
 `;
   }
   if (extras.includes('rss')) {
-    tags.push('{!noindex && <link rel="alternate" type="application/rss+xml" title={SITE_DATA.name} href="/rss.xml" />}');
+    tags.push('{!noindex && <link rel="alternate" type="application/rss+xml" title={SITE_DATA.name} href={publicPath("/rss.xml")} />}');
     const posts = extras.includes('content');
     files['src/pages/rss.xml.ts'] = `import type { APIRoute } from 'astro';
 import rss from '@astrojs/rss';
+import { publicPath } from '@/lib/routes.ts';
 ${posts ? "import { getCollection } from 'astro:content';" : "import { SITE_PAGES } from '@/lib/navigation.ts';"}
 import { SITE_DATA } from '@/lib/site.ts';
 import { TEXTS_GENERAL } from '@/lib/texts.ts';
@@ -104,11 +111,11 @@ export const GET: APIRoute = async ({ site }) => {
         title: data.title,
         description: data.description,
         pubDate: data.date,
-        link: '/posts/' + id + '/',
+        link: publicPath('/posts/' + id + '/'),
       }))` : `[{
       title: SITE_PAGES.Home.title,
       description: SITE_PAGES.Home.description,
-      link: SITE_PAGES.Home.href,
+      link: publicPath(SITE_PAGES.Home.href),
     }]`},
   });
 };

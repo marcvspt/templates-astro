@@ -1,4 +1,8 @@
 ---
+import LegalLinks from '@/components/LegalLinks.astro';
+import { license, notices } from '@/lib/legal.ts';
+import { SITE_LOCALE } from '@/lib/site.ts';
+import { publicPath } from '@/lib/routes.ts';
 import { EXTERNAL_RESOURCES } from '@/lib/links.ts';
 import { SITE_DATA } from '@/lib/site.ts';
 import { TEXTS_GENERAL } from '@/lib/texts.ts';
@@ -10,7 +14,10 @@ const currentYear = new Date().getFullYear();
   <div class="page-shell flex flex-wrap items-center justify-between gap-5 py-6">
     <p class="text-sm text-muted">
       {TEXTS_GENERAL.footer.copyright(currentYear, SITE_DATA.name)}
+      {license.reserved && notices[SITE_LOCALE.html].copy.reserved}
+      {license.name && <a class="text-link underline" href={publicPath('/LICENSE')}>{license.name}</a>}
     </p>
+    <LegalLinks />
     {EXTERNAL_RESOURCES.length > 0 && (
       <nav aria-label={TEXTS_GENERAL.footer.resourcesLabel}>
         <ul class="flex flex-wrap gap-5">

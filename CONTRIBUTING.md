@@ -94,6 +94,11 @@ Conservar `Fix:` y `Feature:`; no alternarlos con `fix:` y `feat:`. Usar verbos 
 
 Ejemplos válidos son `Docs(landing): explica el origen público` y `Test(cli): comprueba los perfiles sin adaptador`.
 
+### Revisión legal
+
+- [ ] Contrastar [la matriz](docs/legal.md) con rutas, pie, idioma, licencia, alojamiento, red y almacenamiento. Separar dudas para el titular.
+- [ ] Probar conflictos y cancelación, borrador y aprobación, HTML con y sin prefijo, teclado y móvil. Verificar el paquete aislado, los builds y las pruebas de sitio donde existan. No publicar durante la revisión.
+
 ## Entrega
 
 Explicar qué cambió, qué se verificó y qué necesita ejecución en un destino. Incluir una recomendación de commit; no realizarlo ni publicar sin autorización. Si no se identifica un repositorio Git propio, indicarlo y limitar la recomendación a los archivos revisados.

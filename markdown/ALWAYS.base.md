@@ -94,6 +94,10 @@ Adapta la identidad al producto y ajusta `packageManager` si eliges otra versió
 
 No añadir scripts ficticios de `test`, `lint` o `check`. Si se incorporan herramientas de comprobación, configurarlas y documentarlas antes de anunciar sus comandos. `astro build` no sustituye una comprobación de tipos dedicada. La opción de `@astrojs/check` y TypeScript de la tabla requiere instalación y un script real antes de documentar `pnpm run check`. Referencia: [comprobación de tipos en Astro](https://docs.astro.build/en/guides/typescript/#type-checking).
 
+## Transiciones de página opcionales
+
+La base manual conserva navegación nativa. Con `--view-transitions` la CLI añade `ClientRouter` y `fade` de `astro:transitions` sin dependencias adicionales. Usa `fallback="swap"`, un fundido de 160 ms en `html` y `prefetch: false`. Revisa los [eventos de navegación](https://docs.astro.build/en/guides/view-transitions/) y el movimiento reducido.
+
 ## Elección de renderizado y SEO
 
 - Resolver contenido independiente de la petición durante el build.
@@ -120,3 +124,8 @@ Usar esta tabla durante la preparación y trasladar sus decisiones al `README.md
 | Tema único o varios temas | {{THEME_STRATEGY}} |
 | Colecciones, sitemap dinámico y RSS | {{PUBLIC_CONTENT_STRATEGY}} |
 | Scripts reales de verificación | {{VALIDATION_SCRIPTS}} |
+
+
+### Avisos legales
+
+El aviso legal es parte de la base sin dependencias adicionales. El tema usa CSS y el límite opcional cuenta IP por instancia. Revisa ambos al elegir capacidades. Consulta [la revisión legal](README.base.md#revisión-legal).

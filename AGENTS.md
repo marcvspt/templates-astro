@@ -38,7 +38,7 @@ Leer [README.md](README.md) y [CONTRIBUTING.md](CONTRIBUTING.md) antes de editar
 ## Organización y manifiesto
 
 - No hay manifiesto en la raíz, lockfile ni instalación de dependencias. `config/package.json` es una plantilla para el destino, no un proyecto que deba ejecutarse aquí.
-- El manifiesto de ejemplo declara Node `>=26.0.0`, `packageManager` con `pnpm@12.31.0`, TypeScript `7.1.2` en desarrollo, dependencias directas exactas y los scripts `dev/build/preview/astro`. Las capacidades opcionales se seleccionan desde `markdown/ALWAYS.base.md`.
+- El manifiesto de ejemplo declara Node `>=26.0.0`, `packageManager` con `pnpm@12.31.0`, TypeScript `7.1.2` en desarrollo, dependencias directas exactas y los scripts `dev/build/preview/astro` y `legal:check`. Las capacidades opcionales se seleccionan desde `markdown/ALWAYS.base.md`.
 - Conservar pnpm como gestor de destino y Node 26 en CI. Mantener el aviso de compatibilidad de TypeScript 7 en los README. Generar únicamente TypeScript 7. Revisar compatibilidad de Astro Check, Svelte y ESLint sin degradar TypeScript automáticamente.
 - Revisar la lista explícita de `cli/src/sources.mjs` y las transformaciones en `cli/src/` al modificar los ejemplos. Mantener independientes RSS, sitemap y robots. El modo `--dry-run --defaults` permite revisar la selección sin escribir destinos ni ejecutar instalaciones.
 - Construir un solo manifiesto de destino en `configure`. Añadir los scripts de integridad antes de aplicar `orderManifest` y serializar una vez en `project.mjs`. Derivar el README y los pasos de CI de los scripts presentes. Conservar el ejecutor interno de `cli/` independiente de las suites generadas.
@@ -73,6 +73,10 @@ Mantener el [contrato del seed](README.md#si-el-proyecto-incorpora-turso) y las 
 
 Prueba ambos destinos con archivos temporales ficticios y cliente simulado. Cubre rutas con espacios, archivo ausente o ilegible, argumentos extra, variables inválidas, entorno heredado contradictorio, `--help`, `--dry-run`, repetición, fallos y cierre. Comprueba que no haya red ni escrituras reales y que la ayuda y la simulación nunca creen cliente.
 
+## Contrato legal
+
+Consulta [docs/legal.md](docs/legal.md). Mantén separados los datos de landing y productos. Incluye siempre legal por idioma, sus tres anclas y el pie compartido. Conserva avisos existentes ante conflictos. Revisa antes de publicar al cambiar rutas, licencias, formularios, red, almacenamiento, proveedores o idiomas. Actualiza fuentes del paquete, pruebas de HTML y documentos generados. La base añade legal:check y scripts/public.env incluso sin extras. Mantén la aprobación fuera de la CI inicial. Si el propietario solicita expresamente verificar builds, pruebas y paquete, usa destinos y empaquetado temporales sin publicar ni cambiar versión.
+
 ## Implementación
 
 - Para destinos existentes, comprobar la dependencia Astro y `src/pages/` y mantener la copia de seguridad en `cli/src/destination.mjs`. Exigir confirmación interactiva negativa por defecto tras mostrar el plan, incluso con `--defaults`. Proteger rutas ajenas y enlaces. `--dry-run` nunca escribe ni crea copias. Probar las escrituras solo en directorios temporales aislados.
@@ -91,6 +95,7 @@ Prueba ambos destinos con archivos temporales ficticios y cliente simulado. Cubr
 - Conservar imports internos con los alias específicos de `config/tsconfig.json`, extensión explícita y archivo concreto.
 - En código de ejemplo, mantener textos propios en `src/lib/texts.ts`, identidad en `site.ts`, rutas en `navigation.ts` y enlaces externos en `links.ts`.
 - Conservar siempre `src/pages/404.astro` en la base y en todos los perfiles de la CLI. Mantener su diseño, textos y enlace de regreso sincronizados con el proyecto.
+- Mantener View Transitions activo en la landing y opcional en la CLI con `--view-transitions`. Usar un solo `ClientRouter` por página, fundido de 160 ms, `fallback="swap"` y `prefetch: false`. Comprobar movimiento reducido, historial, anclas y reinicialización de scripts sin duplicados.
 - En la landing y al diseñar barras de navegación, usar un menú hamburguesa accesible en móvil y enlaces visibles en escritorio. Conservar la directriz en el README generado incluso con `--no-agents`.
 - Mantener los ejemplos mínimos: añadir paquetes, rutas, tokens, estilos y mensajes cuando tengan un consumidor o un propósito de referencia explícito.
 - Conservar el formato existente; para código nuevo, dos espacios y comillas simples en TS/JS.

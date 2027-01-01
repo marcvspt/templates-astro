@@ -14,6 +14,8 @@ Elige un modo en la portada y usa el botón de copia. Sigue [la guía del asiste
 
 Astro prerenderiza la portada, el [aviso legal](src/pages/legal.astro) y la 404 con Tailwind CSS mediante Vite. El [adaptador de Netlify](astro.config.mjs) está configurado. El sitemap se limita a la portada.
 
+El [layout](src/layouts/BaseLayout.astro) usa `ClientRouter` con `fallback="swap"`, fundido de 160 ms y `prefetch: false`. Astro respeta el movimiento reducido. El menú libera sus listeners antes del intercambio y el panel de comandos se prepara al insertarse.
+
 ## Desarrollo local
 
 Antes de arrancar revisa [el entorno](#variables-de-entorno). El propietario ejecuta estos comandos desde `landing/` con Node 26 o posterior y pnpm 12.31.0.
@@ -53,6 +55,7 @@ Los scripts personalizados `ci` y `security` empiezan con `node --env-file=../sc
 | `pnpm run build` | `landing/`, producción | Compila con el entorno configurado. |
 | `pnpm run preview` | `landing/`, revisión local | Sirve el build si el adaptador lo admite. |
 | `pnpm run astro` | `landing/`, CLI de Astro | Efecto según el subcomando. |
+| `pnpm run test:site` | `landing/`, estructura legal y enlaces del pie | Requiere un build reciente. |
 
 ## Organización del proyecto
 
@@ -60,9 +63,9 @@ El comando principal se define en [site.ts](src/lib/site.ts) y las variantes en 
 
 ## Privacidad y condiciones de uso
 
-El pie común enlaza a `/legal/`. El aviso describe la navegación, la copia local, los enlaces externos y la licencia. Se limita a esta landing. No se incluye en los proyectos generados.
+El pie e índice comparten `LegalLinks` y enlazan a `/legal/#terms`, `/legal/#privacy` y `/legal/#cookies`. Conserva noindex y la exclusión del sitemap. Ejecuta `pnpm run test:site` después del build con `../scripts/test.env`. La CI lo incluye. Revisa [los bloqueos de publicación](../docs/legal.md) antes de desplegar. El aviso describe la navegación, la copia local, los enlaces externos y la licencia. Se limita a esta landing. No se incluye en los proyectos generados.
 
-Antes de publicar, revisa el ámbito territorial del [RGPD, artículos 3 y 13](https://eur-lex.europa.eu/legal-content/ES/TXT/?uri=CELEX%3A32016R0679) y la legislación nacional aplicable. La configuración del adaptador no acredita el alojamiento efectivo. Si procede, completa [los textos del aviso](src/lib/texts.ts) con la información real del despliegue.
+Antes de publicar, revisa el ámbito territorial del [RGPD, artículos 3 y 13](https://eur-lex.europa.eu/legal-content/ES/TXT/?uri=CELEX%3A32016R0679) y la legislación nacional aplicable. La configuración del adaptador no acredita el alojamiento efectivo. Antes de publicar, completa [los textos del aviso](src/lib/texts.ts) con la información real del despliegue.
 
 - Identifica al responsable y un canal privado para ejercer derechos. Incluye al representante y al delegado de protección de datos cuando corresponda.
 - Confirma qué registran el alojamiento y la CDN, con qué fines, base jurídica por finalidad, destinatarios y plazos de conservación o criterios para fijarlos. Si invocas interés legítimo, identifica el interés y documenta la ponderación.
@@ -82,6 +85,8 @@ pnpm run preview
 ```
 
 Con origen configurado verifica la canónica de la portada, `/robots.txt`, `/sitemap-index.xml` y que una ruta inexistente devuelva HTTP 404 con `noindex` y enlace de regreso. Con y sin `SITE_URL`, abre `/legal/` desde ambos pies sin JavaScript. Comprueba su título, `noindex`, la licencia y el regreso al inicio.
+
+Recorre portada, aviso y regreso varias veces, también con atrás y adelante. Comprueba las anclas, el menú y la copia después de volver. Repite con movimiento reducido y verifica que no haya animación ni solicitudes por pasar el cursor sobre enlaces.
 
 En móvil y escritorio, comprueba el foco con teclado, los tres modos y el texto copiado en HTTPS o localhost. Si se deniega el acceso al portapapeles, debe seleccionarse el comando para copiarlo manualmente. Sin JavaScript debe seguir visible el comando del asistente.
 

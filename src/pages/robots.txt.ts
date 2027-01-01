@@ -1,3 +1,4 @@
+import { publicPath } from '@/lib/routes.ts';
 import type { APIRoute } from 'astro';
 import { TEXTS_GENERAL } from '@/lib/texts.ts';
 
@@ -10,7 +11,7 @@ export const GET: APIRoute = ({ site }) => {
     throw new Error(TEXTS_GENERAL.errors.siteRequired);
   }
 
-  const sitemapURL = new URL('/sitemap-index.xml', site);
+  const sitemapURL = new URL(publicPath('/sitemap-index.xml'), site);
   const body = [
     'User-agent: *',
     'Allow: /',

@@ -30,7 +30,7 @@ El [asistente](../cli/README.md#aplicar-la-plantilla-a-un-proyecto-astro-existen
 4. Mueve los specs de `e2e/` a `tests/e2e/`, cambia `testDir` y renombra el script `e2e` a `test:e2e`. Actualiza los consumidores y prepara Chromium antes de Playwright.
 5. Copia el [auxiliar de integridad](../scripts/ci.mjs) o [de seguridad](../scripts/security.mjs) según los flujos elegidos y registra los comandos de la [tabla de adopción](../README.md#organización-del-proyecto). Compara los pasos de CI con los scripts finales y conserva los controles de seguridad elegidos. Fusiona por separado el uso en README, las reglas permanentes en AGENTS si se usa y la revisión en CONTRIBUTING. Comprueba enlaces y elimina referencias obsoletas.
 
-Conserva los comandos nativos personalizados y revisa los [scripts personalizados](README.base.md#variables-de-entorno), incluidas invocaciones en CI, tareas programadas y otros scripts. En integridad usa `pnpm install --frozen-lockfile` y después las fases disponibles de lógica, build y sitio. Deja check separado.
+Copia [scripts/test.env](../scripts/test.env) si hay pruebas y [scripts/public.env](../scripts/public.env) para los demás comandos personalizados. Conserva los comandos nativos de Astro y revisa los [scripts personalizados](README.base.md#variables-de-entorno), incluidas invocaciones en CI, tareas programadas y otros scripts. En integridad usa `pnpm install --frozen-lockfile` y después las fases disponibles de lógica, build y sitio. Deja check separado.
 
 ### Si el proyecto incorpora Turso
 
@@ -79,3 +79,8 @@ Una guía de despliegue separada se añade solo si la operación lo necesita y s
 - [ ] No quedan archivos `*.base.md`, la sección de preparación ni referencias que dependan de la biblioteca.
 
 Esta limpieza se aplica al proyecto destino. Los documentos de referencia se conservan en `markdown/` de esta biblioteca.
+
+
+### Avisos legales
+
+Copia también `scripts/legal.mjs` y `scripts/public.env`. En destinos existentes conserva las rutas anteriores y fusiona avisos y pies manualmente ante conflictos. Consulta [la revisión legal](README.base.md#revisión-legal).

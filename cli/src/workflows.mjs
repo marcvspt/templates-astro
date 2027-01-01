@@ -1,14 +1,39 @@
+import { nodeScript } from './config.mjs';
 import { platformName } from './repository.mjs';
 
-function siteChecks(files, pkg, routes, extras) {
-  pkg.scripts['test:site'] = 'node --env-file=scripts/test.env --test "tests/site/**/*.test.mjs"';
+function siteChecks(files, pkg, routes, { extras, viewTransitions }) {
+  pkg.scripts['test:site'] = nodeScript(files, '--test "tests/site/**/*.test.mjs"', 'test');
   const endpoints = { robots: 'robots.txt', sitemap: 'sitemap-index.xml', rss: 'rss.xml' };
   const expected = extras.filter(key => Object.hasOwn(endpoints, key)).map(key => endpoints[key]);
   files['tests/site/site.test.mjs'] = `import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
+import config from '../../astro.config.mjs';
+import { notices, ready } from '../../src/lib/legal.ts';
 
+const base = (config.base ?? '/').replace(/\\/+$/, '');
 for (const { href, code } of ${JSON.stringify(routes)}) {
+  test('aviso legal ' + code, async () => {
+    const html = await readFile('dist' + href + 'legal/index.html', 'utf8');
+    assert.equal(html.match(/<main\\b/g)?.length, 1);
+    assert.equal(html.match(/<h1\\b/g)?.length, 1);
+    assert.equal(html.includes('astro-view-transitions-enabled'), ${Boolean(viewTransitions)});
+    assert.equal(html.includes(notices[code].copy.scroll), ${Boolean(viewTransitions)});
+    assert.ok(html.includes('lang="' + code + '"'));
+    assert.ok(html.includes('rel="canonical" href="' + new URL(base + href + 'legal/', config.site).href + '"'));
+    assert.equal(html.includes('name="robots" content="noindex"'), !ready(notices[code]));
+    assert.ok(html.includes('>' + notices[code].copy.title + '</h1>'));
+    const ids = [...html.matchAll(/\\sid="([^"]+)"/g)].map(match => match[1]);
+    assert.equal(new Set(ids).size, ids.length);
+    const parts = html.split(/<h2\\b/).slice(1);
+    assert.deepEqual(parts.map(part => part.match(/id="([^"]+)"/)?.[1]), ['terms', 'privacy', 'cookies']);
+    assert.deepEqual(parts.map(part => part.match(/<h3\\b/g)?.length), [5, 6, 3]);
+    const footer = html.split('<footer')[1];
+    for (const id of ['terms', 'privacy', 'cookies']) {
+      const link = 'href="' + base + href + 'legal/#' + id + '"';
+      assert.ok(footer.includes(link) && html.split('<footer')[0].includes(link));
+    }
+  });
   test('portada compilada ' + href, async () => {
     const html = await readFile('dist' + href + 'index.html', 'utf8');
     assert.equal(html.match(/<h1\\b/gi)?.length, 1);
@@ -19,7 +44,7 @@ for (const { href, code } of ${JSON.stringify(routes)}) {
     const url = canonical?.match(/\\bhref=["']?([^"'\\s>]+)/i)?.[1];
     assert.ok(url, 'Falta la URL canónica');
     const path = new URL(url).pathname;
-    assert.equal(path.endsWith('/') ? path : path + '/', href);
+    assert.equal(path.endsWith('/') ? path : path + '/', base + href);
     assert.equal(links.some(tag => tag.includes('/sitemap-index.xml')), ${extras.includes('sitemap')});
     assert.equal(links.some(tag => tag.includes('/rss.xml')), ${extras.includes('rss')});
     assert.match(html, /<main\\b[^>]*id=["']?main-content\\b/i);
@@ -106,12 +131,12 @@ export function workflows(files, o, pkg, routes) {
     templates[key] = files[path];
     delete files[path];
     const script = 'scripts/' + key + '.mjs';
-    if (o.workflows.includes(key)) pkg.scripts[key] = 'node --env-file=scripts/public.env ' + script;
+    if (o.workflows.includes(key)) pkg.scripts[key] = nodeScript(files, script);
     else delete files[script];
   }
   if (!o.workflows.length) return;
   if (o.workflows.includes('ci') && o.output === 'static' && o.adapter === 'none') {
-    siteChecks(files, pkg, routes, o.extras);
+    siteChecks(files, pkg, routes, o);
   }
   if (['github', 'gitea'].includes(o.provider)) actions(files, o, templates);
   else containers(files, o);

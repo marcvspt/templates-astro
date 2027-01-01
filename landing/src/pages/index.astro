@@ -1,4 +1,5 @@
 ---
+import { legalHref } from '@/lib/navigation.ts';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Artwork from '@/components/Artwork.astro';
 import Command from '@/components/Command.astro';
@@ -20,6 +21,10 @@ const icons = [
       {name} <span class="bg-linear-to-br from-violet-200 via-violet-400 to-indigo-500 bg-clip-text text-transparent forced-colors:text-white">{framework}</span>
     </h1>
     <p class="mx-auto mt-5 max-w-xl text-lg leading-relaxed text-balance text-muted sm:text-xl">{texts.intro}</p>
+    <p class="mx-auto mt-6 max-w-xl text-sm text-muted">
+      {texts.notice}
+      <a class="text-accent underline" href={legalHref(texts.legal.sections[2].id)}>{texts.legal.sections[2].title}</a>
+    </p>
     <Command />
   </section>
   <section aria-label={texts.features} class="mx-auto grid max-w-5xl gap-8 border-y border-white/10 px-6 py-10 md:grid-cols-3 md:gap-12">

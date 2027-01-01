@@ -23,6 +23,12 @@ pnpx @marcvspt/templates-astro@latest
 
 Para crear un proyecto nuevo indica una carpeta en minúsculas y con guiones. Si estás dentro de un proyecto Astro, puedes aplicar la plantilla en esa misma carpeta. Usa las flechas, espacio para marcar casillas, Enter para confirmar y Esc para cancelar. Define `NO_COLOR=1` si prefieres texto sin color.
 
+### Transiciones de página
+
+Tras elegir características, el asistente pregunta si quieres activar [View Transitions de Astro](https://docs.astro.build/en/guides/view-transitions/). La respuesta inicial es «No», también con `--defaults`. Para simular desde la raíz de esta biblioteca usa `node ./cli/src/index.mjs demo --defaults --view-transitions --dry-run`. La opción funciona incluso con `--features none`.
+
+El layout incorpora un único `ClientRouter` con `fallback="swap"` y un fundido de 160 ms. La configuración desactiva la precarga automática. Sin soporte de la API o con movimiento reducido se omite la animación. Sin JavaScript se mantienen los enlaces normales. Revisa los scripts que dependen del DOM y el historial antes de integrar esta opción en un sitio existente.
+
 ### Aplicar la plantilla a un proyecto Astro existente
 
 Si ya ejecutaste `pnpm create astro@latest`, entra en la carpeta creada. El asistente comprueba que exista `src/pages/` y detecta `astro` en `dependencies` o `devDependencies` del `package.json` local. Puedes omitir el nombre o usar `.`. Desde la carpeta padre también puedes indicar el nombre del destino.
@@ -94,7 +100,8 @@ El asistente interactivo no requiere archivo de entorno. Desde `cli/`, `test` us
 | `--rate-points`, `--rate-window` | Solicitudes por IP y segundos de la ventana. Cada opción activa el control y admite enteros positivos. |
 | `--i18n es,en` | El primer idioma es el principal. Aquí `es` usa `/` o `/es/` con `--prefix`. El inglés usa `/en/` en ambos casos. Genera portadas, selector, enlaces alternativos y diccionarios. |
 | `--framework` | `none`, `react`, `preact`, `vue` o `svelte`. Se acepta también el nombre como bandera, por ejemplo `--react`. Configura la integración sin añadir islas de muestra. |
-| `--features` | Lista separada por comas entre `rss,sitemap,robots,open-graph,dark,content,mdx`. Sustituye la selección completa. Usa `none` para omitir los extras. La 404 se incluye siempre y se acepta `404` por compatibilidad. |
+| `--view-transitions` / `--no-view-transitions` | Activa el fundido entre páginas o conserva la navegación nativa. La pregunta es independiente de `--features`. |
+| `--features` | Lista separada por comas entre `rss,sitemap,robots,open-graph,dark,content,mdx`. Sustituye la selección completa. Usa `none` para omitir los extras. La página legal en borrador y la 404 se incluyen siempre y se acepta `404` por compatibilidad. |
 | `--tools` | Sustituye la selección inicial. Usa una lista separada por comas entre `node:test,check,eslint,prettier,vitest,playwright` o `none`. Elige un solo ejecutor unitario. |
 | `--no-agents` | Omite AGENTS.md y sus enlaces. |
 | `--repo URL` | Sugiere una plataforma a partir del dominio HTTPS o SSH. No guarda la URL ni configura el remoto. |
@@ -105,6 +112,12 @@ El asistente interactivo no requiere archivo de entorno. Desde `cli/`, `test` us
 | `--pnpm-version x.y.z` | Fija el gestor del destino. Por defecto toma la versión de pnpm detectada. En simulación sin versión detectada muestra el mínimo. |
 | `--dry-run` | Muestra el plan y los archivos sin crear carpetas, inicializar Git ni instalar. |
 | `--help` | Muestra la ayuda. |
+
+### Avisos y operaciones locales
+
+Cada idioma incorpora su aviso prerenderizado incluso con `--features none`. Revisa `src/lib/legal.ts`, los diccionarios y el README del destino. Antes de publicar exige `pnpm run legal:check`. El asistente no recopila datos para este aviso. Si detecta posibles rutas legales, comodines o textos propios que podrían perderse, detiene la operación antes de la copia. Fusiona manualmente y conserva redirecciones antiguas. La detección es conservadora y no interpreta rutas de terceros o del alojamiento.
+
+La landing solo copia texto al pulsar. Al ejecutar `pnpx`, incluso para pedir ayuda, puede descargarse y ejecutarse la versión publicada y quedar en caché. Una vez iniciado, el generador simula sin red. En creación y actualización consulta versiones directas en registry.npmjs.org antes de escribir. Puede consultar pnpm local, inicializar Git e instalar dependencias en destinos nuevos según las opciones. Los instaladores de skills aceptados se ejecutan desde el destino con pnpx y pueden conectar a sus proveedores. No hay telemetría propia. Revisa el historial del terminal, cachés, archivos y copias locales, incluido changes.json. Protege los originales y elimina las copias cuando ya no necesites restaurarlas. Evita datos privados en argumentos. Compartir el número de versión con npm no garantiza que el árbol local esté publicado.
 
 Los diccionarios incluyen textos iniciales en español, inglés, francés, alemán y portugués. Los demás idiomas parten de una copia en español marcada para traducir. La colección de ejemplo y la 404 usan el idioma principal como ruta de referencia. Revisa el contenido editorial de muestra en español.
 

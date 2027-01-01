@@ -1,0 +1,15 @@
+---
+import { SITE_LOCALE } from '@/lib/site.ts';
+import { SITE_PAGES } from '@/lib/navigation.ts';
+import { notices, sections } from '@/lib/legal.ts';
+import { legalPath } from '@/lib/routes.ts';
+
+const { copy } = notices[SITE_LOCALE.html];
+---
+<nav aria-label={copy.title}>
+  <ul class="flex flex-wrap gap-x-5 gap-y-3">
+    {sections.map(id => (
+      <li><a class="text-link underline" href={legalPath(SITE_PAGES.Home.href) + '#' + id}>{copy[id].title}</a></li>
+    ))}
+  </ul>
+</nav>

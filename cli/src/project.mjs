@@ -15,6 +15,7 @@ function documents(files, o, pkg, routes) {
     + (adapter === 'node' ? ' standalone' : '');
   const tsVersion = pkg.devDependencies.typescript;
   const purposes = {
+    'legal:check': 'Validar avisos antes de publicar',
     ci: 'Ejecutar la integración continua local', security: 'Auditar dependencias, código y secretos',
     dev: 'Desarrollo local', build: 'Compilación de producción', preview: 'Vista previa del build',
     start: 'Servidor Node standalone tras compilar', check: 'Comprobación de tipos',
@@ -24,6 +25,7 @@ function documents(files, o, pkg, routes) {
     'test:e2e': 'Playwright en tests/e2e/ contra el servidor de desarrollo', astro: 'CLI de Astro',
   };
   const requirements = {
+    'legal:check': 'Origen y avisos aprobados en todos los idiomas. No modifica archivos',
     ci: 'Instala con lockfile congelado y compila', security: 'Lockfile, Git inicializado y Docker en ejecución',
     preview: 'Build previo y adaptador compatible', start: 'Build de servidor y entorno de producción',
     'test:site': 'Build estático actualizado', 'test:e2e': 'Chromium instalado y puerto 4321 libre',
@@ -104,8 +106,12 @@ function documents(files, o, pkg, routes) {
     ...(extras.includes('content') ? ['Publicaciones en `src/content/posts/`.'] : []),
     ...(extras.includes('dark') ? ['Tema oscuro según las preferencias del sistema.'] : []),
     ...(extras.includes('mdx') ? ['Integración MDX habilitada.'] : []),
+    ...(o.viewTransitions ? ['', '### Transiciones de página', '',
+      'El layout usa `ClientRouter` de Astro con fundido de 160 ms, sin precarga automática. Con movimiento reducido o sin soporte de la API, cambia el contenido sin animación. Sin JavaScript se conservan los enlaces normales. Revisa el uso del historial y de `sessionStorage` para restaurar el desplazamiento en la versión instalada.',
+      'Inicializa los controles en `astro:page-load` y limpia los recursos de cada página en `astro:before-swap`. Evita duplicar listeners. Verifica anclas, foco, historial y menú móvil tras varias navegaciones.'] : []),
     '', section('### Navegación móvil'), '', section('### Licencia en el pie de página'),
     '', '## Seguridad y privacidad', '', 'Mantén las credenciales fuera del navegador, del repositorio y de los registros.',
+    '', section('### Revisión legal'),
     ...rateGuide(o),
     '', section('### Si el proyecto incorpora Turso'),
     '', '## SEO y rastreo', '',
@@ -176,13 +182,6 @@ export async function currentProject(o, request = fetch) {
 
 function finalize(o, { files, routes, pkg }) {
   const manifest = orderManifest(pkg);
-  const commands = Object.values(manifest.scripts);
-  if (commands.some(command => command.startsWith('node --env-file=scripts/public.env '))) {
-    files['scripts/public.env'] = '# Solo valores públicos. Conserva el entorno de cada tarea.\n';
-  }
-  if (commands.some(command => command.startsWith('node --env-file=scripts/test.env '))) {
-    files['scripts/test.env'] = 'NODE_ENV=test\n';
-  }
   files['package.json'] = json(manifest);
   documents(files, o, manifest, routes);
   for (const [path, content] of Object.entries(files)) {

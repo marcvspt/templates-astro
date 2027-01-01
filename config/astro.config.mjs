@@ -8,7 +8,7 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig({
   site: 'https://example.com',
   output: 'static',
-  integrations: [sitemap()],
+  integrations: [sitemap({ filter: url => !new URL(url).pathname.replace(/\/$/, '').endsWith('/legal') })],
   vite: {
     plugins: [tailwindcss()],
   },

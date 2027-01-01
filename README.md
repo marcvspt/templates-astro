@@ -18,6 +18,8 @@ pnpx @marcvspt/templates-astro@latest
 
 Elige una carpeta nueva, el modo de renderizado, adaptador, idiomas y características. Usa las flechas para moverte, espacio para marcar o desmarcar y Enter para aceptar. RSS, sitemap y robots son independientes. Puedes revisar primero el resultado con `--dry-run`. No hace falta clonar la biblioteca en cada producto ni ejecutar el asistente oficial además de esta CLI.
 
+La pregunta de View Transitions permite activar un fundido de 160 ms entre páginas con `ClientRouter` de Astro. Por defecto se conserva la navegación del navegador. Consulta [las opciones de la CLI](cli/README.md#transiciones-de-página) y el [prompt para proyectos existentes](docs/view-transitions.md).
+
 Puedes dejar la URL en blanco para usar `https://example.com` hasta que tengas dominio. Si aún no decides el renderizado, pulsa Enter para empezar con `static` y elige «Ninguno» en adaptador. Con i18n, revisa la ruta de cada idioma en el resumen.
 
 Indica dónde alojas el repositorio o introduce su URL para obtener una selección editable. GitHub, GitLab, Gitea y Gogs con Drone disponen de controles independientes de integridad y seguridad, ambos marcados por defecto. Puedes elegir una instancia propia o prescindir de la integración. Consulta los [requisitos por plataforma y cómo exigir los controles antes del despliegue](cli/README.md#repositorio-y-controles-previos-al-despliegue).
@@ -78,7 +80,7 @@ pnpm --dir cli run security
 pnpm --dir landing run security
 ```
 
-Integridad instala con `pnpm install --frozen-lockfile`, ejecuta las pruebas del generador en `cli/` y compila el sitio en `landing/`. Seguridad audita el lockfile de la carpeta activa y revisa el repositorio completo con Bearer y TruffleHog. Requiere Git inicializado, Docker en ejecución con contenedores Linux y acceso a los registros. Si falla, revisa el paso indicado antes del push. Consulta [los controles por plataforma](cli/README.md#repositorio-y-controles-previos-al-despliegue).
+Integridad instala con `pnpm install --frozen-lockfile`, ejecuta las pruebas del generador en `cli/` y compila el sitio y prueba su HTML en `landing/`. Seguridad audita el lockfile de la carpeta activa y revisa el repositorio completo con Bearer y TruffleHog. Requiere Git inicializado, Docker en ejecución con contenedores Linux y acceso a los registros. Si falla, revisa el paso indicado antes del push. Consulta [los controles por plataforma](cli/README.md#repositorio-y-controles-previos-al-despliegue).
 
 ## Organización del proyecto
 
@@ -114,6 +116,7 @@ Los nombres de páginas y archivos deben estar siempre en inglés. El contenido 
 | [config/workflows/ci.yml](config/workflows/ci.yml) y [security.yml](config/workflows/security.yml) | Bases opcionales de GitHub Actions. Para adopción manual, copiar las elegidas en `.github/workflows/` junto con sus auxiliares de la fila siguiente. La CLI adapta los controles a cada plataforma. |
 | [scripts/ci.mjs](scripts/ci.mjs) y [scripts/security.mjs](scripts/security.mjs) | Copiar también [scripts/public.env](scripts/public.env). Copiar el archivo de cada control elegido en `scripts/` y añadir a los scripts de `package.json` la entrada correspondiente, `"ci": "node --env-file=scripts/public.env scripts/ci.mjs"` o `"security": "node --env-file=scripts/public.env scripts/security.mjs"`. |
 | [config/licenses/](config/licenses/) | Textos de [SPDX v3.29.0](https://github.com/spdx/license-list-data/tree/v3.29.0/text) para generar únicamente el `LICENSE` elegido. Para adopción manual copia el texto como `LICENSE`, completa el aviso de titularidad si procede y fija el identificador en el manifiesto. |
+| [scripts/legal.mjs](scripts/legal.mjs) y [scripts/public.env](scripts/public.env) | Copiar ambos a `scripts/` para validar la publicación. |
 | [src/](src/) | Copiar los archivos necesarios a `src/` del destino. |
 
 Los tres documentos de la raíz describen esta biblioteca y permanecen aquí. El sufijo `.base.md` identifica el material reutilizable.
@@ -161,6 +164,10 @@ foreach ($name in @('package.json', 'astro.config.mjs', 'tsconfig.json', 'pnpm-w
   Copy-Item -LiteralPath (Join-Path $templateRoot "config/$name") -Destination (Join-Path $projectRoot $name)
 }
 
+New-Item -ItemType Directory -Force (Join-Path $projectRoot 'scripts') | Out-Null
+foreach ($name in @('legal.mjs', 'public.env')) {
+  Copy-Item -LiteralPath (Join-Path $templateRoot "scripts/$name") -Destination (Join-Path $projectRoot 'scripts')
+}
 Copy-Item -LiteralPath (Join-Path $templateRoot 'src') -Destination $projectRoot -Recurse
 ```
 
@@ -192,7 +199,7 @@ pnpm install
 
 El comando instala las versiones directas fijadas y genera o actualiza `pnpm-lock.yaml` para las dependencias transitivas. Conserva ese lockfile en el producto. No ejecutes la instalación desde esta biblioteca ni desde su carpeta `config/`. Los paquetes opcionales y la referencia histórica están en [ALWAYS.base.md](markdown/ALWAYS.base.md).
 
-El manifiesto incluye los scripts `dev`, `build`, `preview` y `astro`. Después ejecuta desde el destino:
+El manifiesto incluye los scripts `dev`, `build`, `preview`, `astro` y `legal:check`. Después ejecuta desde el destino:
 
 ```sh
 pnpm run build
@@ -209,11 +216,15 @@ Si acabas de utilizar `pnpm create astro@latest`, puedes [aplicar la plantilla d
 
 Para una fusión manual, no ejecutes el bloque de copia completo. Revisa el manifiesto y las configuraciones reales, compara los archivos necesarios y fusiona sus cambios individualmente. Conserva scripts personalizados, adaptador, versiones, contenido, alias, variables y arquitectura del producto salvo que una migración forme parte de la tarea.
 
-Para migrar pruebas existentes, sigue la [guía de fusión por archivo](markdown/GUIDE.base.md#fusionar-en-un-repositorio-existente). La CLI separa lógica, salida compilada y navegador en `tests/unit/`, `tests/site/` y `tests/e2e/` según el [perfil elegido](cli/README.md#árbol-y-scripts-por-perfil). La base manual mantiene sus cuatro scripts. Solo se genera TypeScript 7. Puedes cambiarlo manualmente en el destino.
+Para migrar pruebas existentes, sigue la [guía de fusión por archivo](markdown/GUIDE.base.md#fusionar-en-un-repositorio-existente). La CLI separa lógica, salida compilada y navegador en `tests/unit/`, `tests/site/` y `tests/e2e/` según el [perfil elegido](cli/README.md#árbol-y-scripts-por-perfil). La base manual incluye también la comprobación previa a publicación. Solo se genera TypeScript 7. Puedes cambiarlo manualmente en el destino.
 
 Para reutilizar solo robots o ampliar el perfil a SSR, consulta [GUIDE.base.md](markdown/GUIDE.base.md) y [ALWAYS.base.md](markdown/ALWAYS.base.md). React, autenticación, correo, datos y RSS son opciones documentadas; no están implementados en el ejemplo.
 
 ## Seguridad y privacidad
+
+La base incluye [la página legal](src/pages/legal.astro) y [LegalLinks](src/components/LegalLinks.astro) incluso con `--features none`. Cada portada enlaza su ruta `/legal/` o `/{locale}/legal/` con los fragmentos `#terms`, `#privacy` y `#cookies`. El selector conserva el fragmento con JS. Sin JS el índice sigue accesible. No hay almacenamiento de tema ni gestor de consentimiento por defecto.
+
+Revisa la [matriz de evidencia y bloqueos](docs/legal.md) y la [guía de configuración](markdown/README.base.md#revisión-legal). La landing mantiene su propio aviso. La CI permite desarrollo con borradores. Configura el despliegue del destino para exigir `pnpm run legal:check` antes del build y nunca publiques un borrador.
 
 No incluyas credenciales en los ejemplos, capturas ni registros. La CLI no genera servicios privados.
 
@@ -250,7 +261,7 @@ pnpm run db:seed:dev
 pnpm run db:seed:prod
 ```
 
-Usa `parseArgs` y `parseEnv` de `node:util`. Usa `node --env-file=.env.development` para desarrollo y `node --env-file=.env.production` para producción. Conserva la ruta como argumento de `parseEnv`. Para consultar la ayuda sin archivo usa `node db/seed.js --help`. Exige el par destino y archivo del manifiesto, rechaza argumentos desconocidos y un segundo archivo. Lee solo el archivo indicado en un objeto aislado, sin entorno heredado, otros archivos ni valores predeterminados. Antes de crear el cliente valida la lectura, `TURSO_DB_URL` remota con `libsql://` o `https://` sin credenciales incrustadas y `TURSO_DB_TOKEN` no vacío. Evita efectos al importar, cierra el cliente en `finally` y devuelve un código no exitoso ante fallos sin revelar secretos ni errores crudos del proveedor.
+Usa `parseArgs` y `parseEnv` de `node:util`. Usa `node --env-file=.env.development` para desarrollo y `node --env-file=.env.production` para producción. Pasa la misma ruta al seed para leer el archivo y entregar su contenido a `parseEnv`. Para consultar la ayuda sin archivo usa `node db/seed.js --help`. Exige el par destino y archivo del manifiesto, rechaza argumentos desconocidos y un segundo archivo. Lee solo el archivo indicado en un objeto aislado, sin entorno heredado, otros archivos ni valores predeterminados. Antes de crear el cliente valida la lectura, `TURSO_DB_URL` remota con `libsql://` o `https://` sin credenciales incrustadas y `TURSO_DB_TOKEN` no vacío. Evita efectos al importar, cierra el cliente en `finally` y devuelve un código no exitoso ante fallos sin revelar secretos ni errores crudos del proveedor.
 
 Prueba ambos destinos con archivos temporales ficticios y cliente simulado. Cubre rutas con espacios, archivo ausente o ilegible, argumentos extra, variables inválidas, entorno heredado contradictorio, `--help`, `--dry-run`, repetición, fallos y cierre. Comprueba que no haya red ni escrituras reales y que la ayuda y la simulación nunca creen cliente.
 

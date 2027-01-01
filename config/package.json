@@ -12,6 +12,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
+    "legal:check": "node --env-file=scripts/public.env scripts/legal.mjs",
     "astro": "astro"
   },
   "dependencies": {

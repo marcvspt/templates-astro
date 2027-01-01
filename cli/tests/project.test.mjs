@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, matchesGlob } from 'node:path';
 import { test } from 'node:test';
@@ -11,6 +11,7 @@ import { orderManifest } from '../src/config.mjs';
 import { options } from '../src/options.mjs';
 import { currentProject, project } from '../src/project.mjs';
 import { offerSkills } from '../src/skills.mjs';
+import { sources } from '../src/sources.mjs';
 import { cancelled } from '../src/ui.mjs';
 import manifest from '../package.json' with { type: 'json' };
 
@@ -89,8 +90,8 @@ test('la base y la landing conservan los comandos nativos con y sin esquema de e
     const root = new URL('../../' + folder + '/', import.meta.url);
     const pkg = JSON.parse(readFileSync(new URL('package.json', root), 'utf8'));
     checkAstro(pkg);
-    assert.deepEqual(Object.keys(pkg.scripts), folder === 'config' ? Object.keys(native)
-      : ['dev', 'build', 'preview', 'ci', 'security', 'astro']);
+    assert.deepEqual(Object.keys(pkg.scripts), folder === 'config' ? ['dev', 'build', 'preview', 'legal:check', 'astro']
+      : ['dev', 'build', 'preview', 'test:site', 'ci', 'security', 'astro']);
     assert.equal(Object.hasOwn(pkg, 'license'), folder === 'landing');
     for (const deps of [pkg.dependencies, pkg.devDependencies]) {
       assert.deepEqual(Object.keys(deps), Object.keys(deps).sort());
@@ -107,7 +108,7 @@ test('el entorno de ejecución y las ampliaciones locales mantienen separados As
   const minimal = await generate('--tools', 'none', '--features', 'none', '--provider', 'none', '--no-agents');
   assert.doesNotMatch(minimal['README.md'], /\| .(?:HOST|PORT). \|/);
   assert.doesNotMatch(minimal['astro.config.mjs'], /envField/);
-  assert.equal(minimal['scripts/public.env'], undefined);
+  assert.ok(minimal['scripts/public.env']);
   assert.equal(minimal['scripts/test.env'], undefined);
   const server = await generate('--server', '--adapter', 'node', '--tools', 'node:test,check',
     '--no-agents', '--license', 'MIT', '--holder', 'Example Team');
@@ -123,6 +124,33 @@ test('el entorno de ejecución y las ampliaciones locales mantienen separados As
   checkAstro(extended, true);
   assert.equal(extended.scripts.test, testCommand);
   assert.equal(extended.scripts.start, 'node --env-file=scripts/public.env ./dist/server/entry.mjs');
+});
+
+test('View Transitions es independiente de extras, idiomas y renderizado', async () => {
+  for (const args of [[], ['--no-view-transitions'], ['--features', 'none']]) {
+    const files = await generate(...args);
+    assert.doesNotMatch(files['src/layouts/BaseLayout.astro'], /astro:transitions|ClientRouter|transition:animate/);
+    assert.doesNotMatch(files['astro.config.mjs'], /prefetch/);
+    assert.doesNotMatch(files['README.md'], /ClientRouter/);
+    assert.match(files['src/lib/legal.ts'], /viewTransitions: false/);
+  }
+  for (const args of [['--features', 'none'], ['--server', '--adapter', 'node', '--i18n', 'es,en', '--prefix']]) {
+    const files = await generate('--view-transitions', '--no-agents', '--tools', 'playwright', ...args);
+    const layout = files['src/layouts/BaseLayout.astro'];
+    assert.match(layout, /import \{ ClientRouter, fade \} from 'astro:transitions'/);
+    assert.equal(layout.match(/<ClientRouter fallback="swap" \/>/g)?.length, 1);
+    assert.ok(layout.includes("transition:animate={fade({ duration: '160ms' })}"));
+    assert.match(files['astro.config.mjs'], /prefetch: false/);
+    assert.match(files['README.md'], /ClientRouter/);
+    assert.match(files['src/lib/legal.ts'], /viewTransitions: true/);
+    assert.match(files['src/lib/legal/es.ts'], /scroll: .*sessionStorage/);
+    assert.match(files['tests/e2e/home.spec.ts'], /reducedMotion/);
+    if (args.includes('--i18n')) {
+      assert.match(files['src/components/Header.astro'], /astro:after-swap/);
+      assert.match(files['src/components/Header.astro'], /astro:page-load/);
+    }
+  }
+  await assert.rejects(generate('--view-transitions', '--no-view-transitions'), /No combines/);
 });
 
 async function generate(...args) {
@@ -276,6 +304,8 @@ test('cada licencia SPDX produce un único texto coherente con el manifiesto', a
     assert.equal(JSON.parse(files['package.json']).license, id);
     assert.ok(files['README.md'].includes('[' + id + '](LICENSE)'));
     assert.ok(files.LICENSE.length > 700);
+    assert.equal(files['public/LICENSE'], files.LICENSE);
+    assert.match(files['src/components/Footer.astro'], /publicPath\('\/LICENSE'\)/);
     assert.equal(Object.keys(files).some(path => path.startsWith('licenses/')), false);
     if (holder) {
       assert.match(files.LICENSE, /Example Team/);
@@ -442,7 +472,7 @@ test('el perfil inicial conserva las reglas y el orden tras añadir la suite del
   const pkg = JSON.parse(files['package.json']);
   assert.deepEqual(Object.keys(pkg), ['name', 'version', 'private', 'description', 'type',
     'packageManager', 'engines', 'scripts', 'dependencies', 'devDependencies']);
-  assert.deepEqual(Object.keys(pkg.scripts), ['dev', 'build', 'preview', 'test', 'test:site', 'ci', 'security', 'astro']);
+  assert.deepEqual(Object.keys(pkg.scripts), ['dev', 'build', 'preview', 'legal:check', 'test', 'test:site', 'ci', 'security', 'astro']);
   assert.equal(pkg.scripts['test:site'], 'node --env-file=scripts/test.env --test "tests/site/**/*.test.mjs"');
   assert.equal(pkg.packageManager, 'pnpm@12.31.0');
   assert.deepEqual(pkg.engines, { node: '>=26.0.0' });
@@ -459,7 +489,7 @@ test('sin herramientas, solo integridad estática sin adaptador incorpora prueba
     const files = await generate('--tools', 'none', '--features', 'none', ...extra);
     const site = extra.length === 0;
     const pkg = JSON.parse(files['package.json']);
-    assert.deepEqual(Object.keys(pkg.scripts), ['dev', 'build', 'preview', ...(site ? ['test:site'] : []),
+    assert.deepEqual(Object.keys(pkg.scripts), ['dev', 'build', 'preview', 'legal:check', ...(site ? ['test:site'] : []),
       ...(extra.includes('none') ? [] : extra.includes('security') ? ['security'] : ['ci', 'security']), 'astro']);
     assert.deepEqual(Object.keys(files).filter(path => path.startsWith('tests/')),
       site ? ['tests/site/site.test.mjs'] : []);
@@ -479,7 +509,7 @@ test('servidor con cuota, React y Vitest mantiene los tipos y el inicio según a
     const pkg = JSON.parse(files['package.json']);
     assert.deepEqual(Object.keys(pkg), ['name', 'version', 'private', 'description', 'license', 'type',
       'packageManager', 'engines', 'scripts', 'dependencies', 'devDependencies']);
-    assert.deepEqual(Object.keys(pkg.scripts), ['dev', 'build', 'preview', ...(adapter === 'node' ? ['start'] : []),
+    assert.deepEqual(Object.keys(pkg.scripts), ['dev', 'build', 'preview', 'legal:check', ...(adapter === 'node' ? ['start'] : []),
       'check', 'test', 'test:e2e', 'astro']);
     if (adapter === 'node') assert.equal(pkg.scripts.start, 'node --env-file=scripts/public.env ./dist/server/entry.mjs');
     for (const type of ['@types/react', '@types/react-dom']) {
@@ -496,7 +526,7 @@ for (const provider of ['github', 'gitea', 'gitlab', 'gogs']) {
     const files = await generate('--provider', provider, '--workflows', 'ci', '--i18n', 'en,es', '--prefix',
       '--tools', 'playwright,eslint,prettier,node:test,check,eslint');
     const { scripts } = JSON.parse(files['package.json']);
-    assert.deepEqual(Object.keys(scripts), ['dev', 'build', 'preview', 'check', 'lint', 'lint:fix',
+    assert.deepEqual(Object.keys(scripts), ['dev', 'build', 'preview', 'legal:check', 'check', 'lint', 'lint:fix',
       'format', 'format:check', 'test', 'test:site', 'test:e2e', 'ci', 'astro']);
     assert.equal(scripts['lint:fix'], scripts.lint + ' --fix');
     assert.equal(scripts['format:check'], scripts.format.replace('--write', '--check'));
@@ -535,7 +565,7 @@ test('cada herramienta de edición añade solo su pareja, sin correcciones en CI
   for (const [tool, pair] of [['eslint', ['lint', 'lint:fix']], ['prettier', ['format', 'format:check']]]) {
     const files = await generate('--tools', tool);
     assert.deepEqual(Object.keys(JSON.parse(files['package.json']).scripts),
-      ['dev', 'build', 'preview', ...pair, 'test:site', 'ci', 'security', 'astro']);
+      ['dev', 'build', 'preview', 'legal:check', ...pair, 'test:site', 'ci', 'security', 'astro']);
     assert.doesNotMatch(files['.github/workflows/ci.yml'], /lint:fix|pnpm run format/);
   }
 });
@@ -587,6 +617,91 @@ function starter(t) {
   writeFileSync(join(root, 'custom.txt'), 'Conservar');
   return { root, parent };
 }
+
+test('el binario distribuible simula sin fuentes externas ni archivos de entorno', t => {
+  const root = mkdtempSync(join(tmpdir(), 'astro-package-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const templates = sources();
+  assert.ok(Object.keys(templates).every(path => !path.startsWith('landing/') && !path.endsWith('.env')));
+  cpSync(new URL('../src/', import.meta.url), join(root, 'src'), { recursive: true });
+  writeFileSync(join(root, 'templates.json'), JSON.stringify(templates));
+  writeFileSync(join(root, 'package.json'), JSON.stringify(manifest));
+  const result = spawnSync(process.execPath, ['src/index.mjs', 'sample', '--defaults', '--dry-run',
+    '--features', 'none', '--tools', 'none', '--provider', 'none', '--i18n', 'en,es', '--prefix'],
+  { cwd: root, encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+  for (const path of ['src/pages/en/legal.astro', 'src/pages/es/legal.astro', 'scripts/legal.mjs',
+    'scripts/public.env', 'src/components/LegalLinks.astro']) assert.ok(result.stdout.includes(path), path);
+  assert.equal(existsSync(join(root, 'sample')), false);
+});
+
+test('avisos por idioma y perfil, independientes de los extras', async () => {
+  for (const languages of ['', 'en,es', 'es,en', 'fr,de,pt,it']) {
+    for (const prefix of languages ? [false, true] : [false]) {
+      for (const server of [false, true]) {
+        const files = await generate('--features', server ? 'dark,sitemap' : 'none',
+          ...(server ? ['--server', '--adapter', 'node', '--rate-limit'] : []),
+          ...(languages ? ['--i18n', languages] : []), ...(prefix ? ['--prefix'] : []));
+        const expected = (languages || 'es').split(',').map((lang, i) =>
+          'src/pages/' + (prefix || i ? lang + '/' : '') + 'legal.astro');
+        assert.deepEqual(Object.keys(files).filter(path => path.endsWith('/legal.astro')).sort(), expected.sort());
+        for (const path of expected) assert.match(files[path], /export const prerender = true/);
+        assert.ok(files['src/lib/legal.ts'].includes('dark: ' + server));
+        assert.ok(files['src/lib/legal.ts'].includes('windowSeconds: ' + (server ? 60 : 0)));
+        assert.equal(files['astro.config.mjs'].includes("endsWith('/legal')"), server);
+        assert.equal(files['src/lib/legal.ts'].includes('notice(es, false)'), languages.includes('it'));
+        assert.match(files['src/lib/routes.ts'], /import.meta.env.BASE_URL/);
+        if (languages) assert.match(files['src/components/Header.astro'], /hashchange/);
+        for (const doc of ['README.md', 'AGENTS.md', 'CONTRIBUTING.md']) assert.match(files[doc], /legal:check/);
+      }
+    }
+  }
+});
+
+test('protege rutas y textos propios sin crear copia ni modificar el aviso', async t => {
+  const files = await generate();
+  for (const path of ['pages/legal.astro', 'pages/en/legal/index.md', 'pages/[locale]/legal.astro',
+    'pages/[slug].astro', 'pages/[...path].astro', 'lib/legal.ts', 'components/Footer.astro']) {
+    const { root, parent } = starter(t);
+    const target = join(root, 'src', path);
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(target, 'Aviso legal propio');
+    assert.throws(() => planChanges(root, files), /aviso legal existente/);
+    assert.deepEqual(readdirSync(parent), ['sample']);
+    assert.equal(readFileSync(target, 'utf8'), 'Aviso legal propio');
+  }
+});
+
+test('publicación bloqueada hasta completar cada idioma y validar el origen', async t => {
+  const { root } = starter(t);
+  const files = await generate('--i18n', 'es,en');
+  for (const [path, content] of Object.entries(files)) {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), content);
+  }
+  const run = () => spawnSync(process.execPath, ['--env-file=scripts/public.env', 'scripts/legal.mjs'],
+    { cwd: root, encoding: 'utf8' });
+  assert.match(run().stderr, /Publicación bloqueada/);
+  const path = join(root, 'src/lib/legal.ts');
+  const completed = files['src/lib/legal.ts'] + `
+Object.assign(owner, { operator: 'Entidad Alfa', controller: 'Entidad Beta',
+  operatorContact: 'equipo@alfa.local', privacyContact: 'datos@beta.local' });
+for (const entry of Object.values(notices)) Object.assign(entry, {
+  approved: true, reviewed: '2025-01-01', basis: 'Base simulada', recipientsAndTransfers: 'Entidad Alfa',
+  retention: 'Hasta completar la entrega', jurisdiction: 'Territorio simulado',
+});
+`;
+  writeFileSync(path, completed);
+  assert.equal(run().status, 1);
+  writeFileSync(join(root, 'astro.config.mjs'), files['astro.config.mjs'].replace('example.com', 'alfa.local'));
+  const ok = run();
+  assert.equal(ok.status, 0, ok.stderr);
+  for (const field of ["translated = false", "approved = false", "basis = ''", "retention = 'Ejemplo'",
+    "reviewed = '2025-02-30'"]) {
+    writeFileSync(path, completed + 'notices.en.' + field + ';');
+    assert.equal(run().status, 1);
+  }
+});
 
 const updates = {
   'package.json': JSON.stringify({ name: 'sample', dependencies: { astro: '7.5.4' } }),

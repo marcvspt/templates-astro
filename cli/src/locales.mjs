@@ -35,6 +35,28 @@ function dictionary(name, code) {
 
 export function localize(files, o, routes) {
   const first = routes[0];
+  const legalPage = files['src/pages/legal.astro'];
+  delete files['src/pages/legal.astro'];
+  const dictionaries = new Set(['es']);
+  const entries = routes.map(({ code, href }) => {
+    files['src/pages' + href + 'legal.astro'] = legalPage;
+    const lang = code.split('-')[0];
+    const known = Object.hasOwn(copy, lang);
+    const key = known ? lang : 'es';
+    dictionaries.add(key);
+    return "  '" + code + "': notice(" + key + (known ? '' : ', false') + '),';
+  });
+  files['src/lib/legal.ts'] = [...dictionaries].filter(key => key !== 'es')
+    .map(key => "import " + key + " from './legal/" + key + ".ts';\n").join('')
+    + files['src/lib/legal.ts'].replace('  es: notice(es),', entries.join('\n'))
+      .replace('viewTransitions: false', 'viewTransitions: ' + Boolean(o.viewTransitions))
+      .replace('dark: false', 'dark: ' + o.extras.includes('dark'))
+      .replace('windowSeconds: 0', 'windowSeconds: ' + (o.rateLimit?.duration ?? 0));
+  for (const key of Object.keys(copy)) {
+    if (!dictionaries.has(key)) delete files['src/lib/legal/' + key + '.ts'];
+  }
+  files['scripts/legal.mjs'] = files['scripts/legal.mjs'].replace("['es']", JSON.stringify(routes.map(r => r.code)));
+
   files['src/lib/links.ts'] = "import type { LinkItem } from '@/lib/types/site.ts';\n\nexport const EXTERNAL_RESOURCES: LinkItem[] = [];\n";
   files['src/lib/navigation.ts'] = files['src/lib/navigation.ts'].replace("href: '/'", "href: '" + first.href + "'");
   if (!o.locales.length) {
@@ -87,26 +109,68 @@ export function localize(path: string) {
     page = page.replace(/^(---\n(?:import .*\n)+)/, '$1\nconst { ' + fields.join(', ') + ' } = localize(Astro.url.pathname);\n');
     if (path.endsWith('Header.astro')) {
       page = page.replace('    </nav>', `    </nav>
-    <nav aria-label={TEXTS_GENERAL.navigation.languages} class="flex gap-4">
-      {LANGUAGES.map(({ code, href }) => (
-        <a class="text-link" href={href} hreflang={code} lang={code}
-          aria-current={href === SITE_PAGES.Home.href ? 'true' : undefined}>
-          {new Intl.DisplayNames([code], { type: 'language' }).of(code)}
-        </a>
-      ))}
-    </nav>`);
+    <details data-languages open class="w-full sm:w-auto">
+      <summary class="cursor-pointer list-none p-2 sm:hidden" aria-label={TEXTS_GENERAL.navigation.languages}>
+        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path d="M2 5h20M2 12h20M2 19h20" />
+        </svg>
+      </summary>
+      <nav aria-label={TEXTS_GENERAL.navigation.languages} class="flex flex-wrap gap-4 py-2">
+        {LANGUAGES.map(({ code, href }) => (
+          <a class="text-link" data-legal-language={onLegal || undefined} href={onLegal ? legalPath(href) : publicPath(href)} hreflang={code} lang={code}
+            aria-current={href === SITE_PAGES.Home.href ? 'true' : undefined}>
+            {new Intl.DisplayNames([code], { type: 'language' }).of(code)}
+          </a>
+        ))}
+      </nav>
+    </details>
+    <script>
+      import { sections } from '@/lib/legal.ts';
+      const currentMenu = () => document.querySelector<HTMLDetailsElement>('[data-languages]');
+      const desktop = matchMedia('(min-width: 40rem)');
+      function resize() {
+        const menu = currentMenu();
+        if (menu) menu.open = desktop.matches;
+      }
+      resize();
+      desktop.addEventListener('change', resize);
+      document.addEventListener('keydown', event => {
+        const menu = currentMenu();
+        if (menu?.open && !desktop.matches && event.key === 'Escape') {
+          menu.open = false;
+          menu.querySelector('summary')?.focus();
+        }
+      });
+      function syncFragment() {
+        const anchors = document.querySelectorAll<HTMLAnchorElement>('[data-legal-language]');
+        const hash = location.hash;
+        for (const link of anchors) link.hash = sections.some(id => '#' + id === hash) ? hash : '';
+      }
+      syncFragment();
+      window.addEventListener('hashchange', syncFragment);${o.viewTransitions ? `
+      document.addEventListener('astro:after-swap', resize);
+      document.addEventListener('astro:page-load', syncFragment);` : ''}
+    </script>`);
     }
     if (path.endsWith('BaseLayout.astro')) {
-      page = page.replace('  </head>', `    {!noindex && LANGUAGES.some(({ href }) => href === Astro.url.pathname) &&
+      page = page.replace('  </head>', `    {!noindex && (onLegal || LANGUAGES.some(({ href }) => publicPath(href) === Astro.url.pathname)) &&
       LANGUAGES.map(({ code, href }) => (
-        <link rel="alternate" hreflang={code} href={new URL(href, canonicalURL).href} />
+        <link rel="alternate" hreflang={code} href={new URL(onLegal ? legalPath(href) : publicPath(href), canonicalURL).href} />
       ))}
   </head>`);
+    }
+    page = page.replace('localize(Astro.url.pathname)', 'localize(localPath(Astro.url.pathname))');
+    if (!page.includes('import { publicPath, localPath }')) {
+      page = page.replace('---\n', "---\nimport { localPath } from '@/lib/routes.ts';\n");
+    }
+    if (selector) {
+      page = page.replace('---\n', "---\nimport { isLegal, legalPath } from '@/lib/routes.ts';\n")
+        .replace('\n---\n', "\nconst onLegal = LANGUAGES.some(({ href }) => isLegal(Astro.url.pathname, href));\n---\n");
     }
     files[path] = page;
   }
   if (o.prefix) {
-    files['src/pages/index.astro'] = "---\nreturn Astro.redirect('" + first.href + "');\n---\n";
+    files['src/pages/index.astro'] = "---\nimport { publicPath } from '@/lib/routes.ts';\nreturn Astro.redirect(publicPath('" + first.href + "'));\n---\n";
     if (o.extras.includes('content')) {
       files['src/pages' + first.href + 'posts/[id].astro'] = files['src/pages/posts/[id].astro'];
       delete files['src/pages/posts/[id].astro'];

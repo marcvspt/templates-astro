@@ -20,6 +20,12 @@ export async function licenseOptions(values, ask) {
 }
 
 export function applyLicense(files, pkg, { license, holder }) {
+  const names = {
+    MIT: 'MIT License', 'Apache-2.0': 'Apache License 2.0', 'BSD-3-Clause': 'BSD 3-Clause License',
+    ISC: 'ISC License', 'MPL-2.0': 'Mozilla Public License 2.0', 'GPL-3.0-only': 'GNU General Public License v3.0 only',
+  };
+  files['src/lib/legal.ts'] = files['src/lib/legal.ts']
+    .replace("name: '', reserved: false", "name: '" + (names[license] ?? '') + "', reserved: " + (license === 'UNLICENSED'));
   const source = files['licenses/' + license + '.txt'];
   for (const id of spdx) delete files['licenses/' + id + '.txt'];
   if (license === 'none') {
@@ -32,6 +38,7 @@ export function applyLicense(files, pkg, { license, holder }) {
   files.LICENSE = needsHolder.has(license)
     ? source.replace('<year>', String(new Date().getUTCFullYear())).replace(/<copyright holders>|<owner>/, () => holder)
     : source;
+  files['public/LICENSE'] = files.LICENSE;
 }
 
 export function licenseGuide(license) {

@@ -13,7 +13,8 @@ const features = [...endpoints, 'open-graph', 'dark', 'content', 'mdx'];
 const tools = ['node:test', 'vitest', 'check', 'eslint', 'prettier', 'playwright'];
 const defaults = ['sitemap', 'robots', 'open-graph'];
 const switches = ['static', 'server', ...frameworks, 'prefix', 'defaults', 'git', 'install',
-  'no-git', 'no-install', 'no-agents', 'dry-run', 'help', 'self-hosted', 'rate-limit', 'no-rate-limit'];
+  'no-git', 'no-install', 'no-agents', 'dry-run', 'help', 'self-hosted', 'rate-limit', 'no-rate-limit',
+  'view-transitions', 'no-view-transitions'];
 const fields = ['site', 'adapter', 'framework', 'i18n', 'features', 'tools', 'pnpm-version',
   'provider', 'repo', 'workflows', 'license', 'holder', 'rate-points', 'rate-window'];
 
@@ -31,8 +32,10 @@ export const help = [
   '  --rate-window 60           Ventana en segundos',
   '  --no-rate-limit            Omitir el limitador',
   '  --i18n es,en [--prefix]    Principal es en / o en /es/ con --prefix',
+  '  --view-transitions         Activar ClientRouter con fundido breve',
+  '  --no-view-transitions      Mantener navegación nativa (por defecto)',
   '  --features lista           ' + features.join(','),
-  '                             La página 404 se incluye siempre.',
+  '                             Siempre incluye 404 y /legal/ por idioma en borrador.',
   '  --tools lista              ' + tools.join(','),
   '                             Solo TypeScript 7. check es manual. Revisa compatibilidad de eslint y svelte.',
   '  --provider github|gitlab|gitea|gogs|none',
@@ -71,7 +74,8 @@ export async function options(args) {
   if (v.help) return;
   const ask = !v.defaults && process.stdin.isTTY && process.stdout.isTTY;
   requireValue(positionals.length <= 1, 'Indica solamente el nombre del proyecto.');
-  for (const [a, b] of [['static', 'server'], ['install', 'no-install'], ['git', 'no-git']]) {
+  for (const [a, b] of [['static', 'server'], ['install', 'no-install'],
+    ['view-transitions', 'no-view-transitions'], ['git', 'no-git']]) {
     requireValue(!(v[a] && v[b]), 'No combines --' + a + ' con --' + b + '.');
   }
   const folder = positionals[0] ?? (astroProject(process.cwd()) ? '.'
@@ -114,8 +118,10 @@ export async function options(args) {
     ? selection(v[key], items) : ask ? menu(label, items, initial) : [...initial];
   // Las invocaciones anteriores podían incluir 404 entre las opciones.
   const extras = v.features === undefined
-    ? await choose('features', 'Características', features, defaults)
+    ? await choose('features', 'Características (404 y aviso legal en borrador incluidos)', features, defaults)
     : selection(v.features, [...features, '404']).filter(item => item !== '404');
+  const viewTransitions = Boolean(v['view-transitions'] || (!v['no-view-transitions'] && ask
+    && await confirm('¿Activar View Transitions con ClientRouter de Astro (fundido breve entre páginas)?')));
   const dev = v.tools === undefined && ask
     ? await menu('Desarrollo', tools.slice(2), [])
     : await choose('tools', 'Desarrollo', tools, ['node:test']);
@@ -129,6 +135,6 @@ export async function options(args) {
   const repo = await repository(v, ask, choose);
   const git = !existing && !v['no-git'] && (v.git || (ask && await confirm('¿Inicializar Git?', true)));
   const install = !existing && !v['no-install'] && (v.install || (ask && await confirm('¿Instalar dependencias?', true)));
-  return { name, root, existing, site: site.origin, output, adapter, locales, prefix, framework, extras, dev,
+  return { name, root, existing, site: site.origin, output, adapter, locales, prefix, framework, extras, viewTransitions, dev,
     ...repo, ...license, rateLimit, agents, git, install, dry: v['dry-run'], pnpm: v['pnpm-version'], ask };
 }

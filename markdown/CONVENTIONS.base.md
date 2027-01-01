@@ -245,7 +245,7 @@ Evitar construir clases con interpolación como `bg-${color}`. Mapear estados a 
 
 - Astro genera la estructura y obtiene los datos que puedan resolverse fuera del navegador. Estático para contenido independiente de la petición; SSR cuando haya necesidad por petición.
 - Scripts nativos para interacciones sencillas. Islas React para estado complejo, formularios dinámicos o streaming que lo justifique; hidratar solo lo necesario.
-- Si se usa `ClientRouter`, inicializar comportamiento ligado al DOM en `astro:page-load`, limpiar antes del reemplazo y evitar listeners globales duplicados. `ClientRouter` es opcional; el ejemplo base no lo incluye.
+- Si se usa `ClientRouter`, inicializar comportamiento ligado al DOM en `astro:page-load`, limpiar antes del reemplazo y evitar listeners globales duplicados. `ClientRouter` es opcional; la base manual lo omite y la CLI lo ofrece con `--view-transitions`. Usar un fundido de 160 ms, `fallback="swap"` y respetar el movimiento reducido.
 - Formularios con validación de servidor y mensajes accesibles. No ocultar fallos como listas vacías ni repetir mutaciones automáticamente.
 - Conservar filtros y estado de navegación en URL cuando el producto los use. No copiar la infraestructura de una app grande a una landing.
 
@@ -262,3 +262,8 @@ Usar HTML semántico, etiquetas de formularios, nombres accesibles centralizados
 Conservar el formato de los archivos existentes. Para código nuevo sin formato establecido, usar dos espacios, comillas simples en TS/JS e imports directos. Estos detalles se fijan como convención nueva porque los proyectos actuales tienen estilos de formato distintos.
 
 En el proyecto definitivo, actualizar uso, herramientas y configuración en `README.md`, contribuciones y commits en `CONTRIBUTING.md` y convenciones técnicas y responsabilidades de IA en `AGENTS.md`. En esta biblioteca, mantener también las referencias de preparación. Las convenciones deben describir reglas vigentes, no convertirse en un historial de tareas.
+
+
+### Avisos legales
+
+Usa LegalLinks para índice y pie, anclas enfocables y rutas con base. Mantén los textos en `src/lib/legal/` y los datos del responsable en `src/lib/legal.ts`. Consulta [la revisión legal](README.base.md#revisión-legal).

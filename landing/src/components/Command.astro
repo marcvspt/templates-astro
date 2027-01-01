@@ -26,44 +26,52 @@ import { texts } from '@/lib/texts.ts';
   <p role="status" class="mt-4 min-h-10 text-sm text-balance text-muted">{texts.commands[0][2]}</p>
 </div>
 <script>
-  const panel = document.querySelector<HTMLElement>('#terminal')!;
-  const modes = panel.querySelector<HTMLElement>('[role="group"]')!;
-  const buttons = modes.querySelectorAll('button');
-  const copy = panel.querySelector<HTMLButtonElement>('button[title]')!;
-  const code = panel.querySelector('code')!;
-  const status = panel.querySelector('p')!;
-  const base = code.textContent;
-  let hint = status.textContent;
-  let timer: number;
-  modes.hidden = copy.hidden = false;
+  function setupCommand() {
+    const panel = document.querySelector<HTMLElement>('#terminal');
+    if (!panel || panel.dataset.ready) return;
+    panel.dataset.ready = 'true';
+    const modes = panel.querySelector<HTMLElement>('[role="group"]')!;
+    const buttons = modes.querySelectorAll('button');
+    const copy = panel.querySelector<HTMLButtonElement>('button[title]')!;
+    const code = panel.querySelector('code')!;
+    const status = panel.querySelector('p')!;
+    const base = code.textContent;
+    let hint = status.textContent;
+    let timer: number;
+    modes.hidden = copy.hidden = false;
 
-  function reset() {
-    window.clearTimeout(timer);
-    copy.removeAttribute('data-copied');
-    status.textContent = hint;
+    function reset() {
+      window.clearTimeout(timer);
+      copy.removeAttribute('data-copied');
+      status.textContent = hint;
+    }
+
+    buttons.forEach(button => button.addEventListener('click', () => {
+      buttons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+      code.textContent = base + button.dataset.flags!;
+      hint = button.dataset.hint!;
+      reset();
+    }));
+
+    copy.addEventListener('click', async () => {
+      const command = code.textContent!;
+      try {
+        await navigator.clipboard.writeText(command);
+        if (!panel.isConnected || code.textContent !== command) return;
+        reset();
+        copy.setAttribute('data-copied', '');
+        status.textContent = panel.dataset.success!;
+        timer = window.setTimeout(reset, 2200);
+      } catch {
+        if (!panel.isConnected || code.textContent !== command) return;
+        reset();
+        window.getSelection()?.selectAllChildren(code);
+        status.textContent = panel.dataset.manual!;
+      }
+    });
+    document.addEventListener('astro:before-swap', () => window.clearTimeout(timer), { once: true });
   }
 
-  buttons.forEach(button => button.addEventListener('click', () => {
-    buttons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
-    code.textContent = base + button.dataset.flags!;
-    hint = button.dataset.hint!;
-    reset();
-  }));
-
-  copy.addEventListener('click', async () => {
-    const command = code.textContent!;
-    try {
-      await navigator.clipboard.writeText(command);
-      if (code.textContent !== command) return;
-      reset();
-      copy.setAttribute('data-copied', '');
-      status.textContent = panel.dataset.success!;
-      timer = window.setTimeout(reset, 2200);
-    } catch {
-      if (code.textContent !== command) return;
-      reset();
-      window.getSelection()?.selectAllChildren(code);
-      status.textContent = panel.dataset.manual!;
-    }
-  });
+  setupCommand();
+  document.addEventListener('astro:after-swap', setupCommand);
 </script>

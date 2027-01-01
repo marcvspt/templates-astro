@@ -1,0 +1,41 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import LegalLinks from '@/components/LegalLinks.astro';
+import { SITE_LOCALE } from '@/lib/site.ts';
+import { SITE_PAGES } from '@/lib/navigation.ts';
+import { TEXTS_GENERAL } from '@/lib/texts.ts';
+import { notices, owner, profile, ready, sections } from '@/lib/legal.ts';
+import { publicPath } from '@/lib/routes.ts';
+
+export const prerender = true;
+const entry = notices[SITE_LOCALE.html];
+const { copy } = entry;
+const draft = !ready(entry);
+---
+<BaseLayout title={copy.title} description={copy.summary} noindex={draft}>
+  <article class="mx-auto max-w-[72ch] px-4 py-12 leading-relaxed [overflow-wrap:anywhere]">
+    <h1 class="text-4xl font-bold">{copy.title}</h1>
+    {draft && <strong class="mt-4 block">{copy.draft}</strong>}
+    <p class="my-4">{copy.summary}</p>
+    {entry.reviewed && <p>{copy.date} <time datetime={entry.reviewed}>{entry.reviewed}</time></p>}
+    {owner.operator && <p>{copy.operator} · {owner.operator} {owner.operatorContact}</p>}
+    {owner.controller && <p>{copy.controller} · {owner.controller} {owner.privacyContact}</p>}
+    <div class="my-6"><LegalLinks /></div>
+    {sections.map(id => (
+      <section class="border-t border-border py-8">
+        <h2 id={id} tabindex="-1" class="scroll-mt-24 text-3xl font-bold focus:outline">{copy[id].title}</h2>
+        {copy[id].parts.map(([title, body], i) => (
+          <>
+            <h3 class="mt-6 mb-2 text-xl font-semibold">{title}</h3>
+            <p>{body}</p>
+            {id === 'privacy' && i === 1 && profile.windowSeconds > 0 && <p>{copy.limit} · {profile.windowSeconds}</p>}
+            {id === 'privacy' && <p>{[null, entry.basis, entry.recipientsAndTransfers, entry.retention, entry.jurisdiction][i]}</p>}
+            {id === 'cookies' && i === 1 && profile.viewTransitions && <p>{copy.scroll}</p>}
+            {id === 'cookies' && i === 0 && profile.dark && <p>{copy.theme}</p>}
+          </>
+        ))}
+      </section>
+    ))}
+    <a class="text-link underline" href={publicPath(SITE_PAGES.Home.href)}>{TEXTS_GENERAL.notFound.backHome}</a>
+  </article>
+</BaseLayout>

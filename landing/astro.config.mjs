@@ -22,6 +22,7 @@ export default defineConfig({
   env: { schema },
   site,
   output: 'static',
+  prefetch: false,
   adapter: netlify(),
   integrations: site ? [sitemap({ filter: url => new URL(url).pathname === '/' })] : [],
   vite: { plugins: [tailwindcss()] },

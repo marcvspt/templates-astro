@@ -11,9 +11,16 @@ const frameworks = {
 
 export const json = object => JSON.stringify(object, null, 2) + '\n';
 
+export function nodeScript(files, command, profile = 'public') {
+  const path = 'scripts/' + profile + '.env';
+  files[path] ??= profile === 'test' ? 'NODE_ENV=test\n'
+    : '# Solo valores públicos. Conserva el entorno de cada tarea.\n';
+  return 'node --env-file=' + path + ' ' + command;
+}
+
 const fields = ['name', 'version', 'private', 'description', 'license', 'type', 'packageManager',
   'engines', 'scripts', 'dependencies', 'devDependencies'];
-const scriptOrder = ['dev', 'build', 'preview', 'start', 'check', 'lint', 'lint:fix', 'format',
+const scriptOrder = ['dev', 'build', 'preview', 'legal:check', 'start', 'check', 'lint', 'lint:fix', 'format',
   'format:check', 'test', 'test:site', 'test:e2e', 'db:seed:dev', 'db:seed:prod', 'db:seed:key'];
 
 export function orderManifest(pkg) {
@@ -34,6 +41,7 @@ export function orderManifest(pkg) {
 export function configure(files, o, routes) {
   const { adapter, framework, extras, output, locales, prefix } = o;
   const pkg = JSON.parse(files['package.json']);
+  pkg.scripts['legal:check'] = nodeScript(files, 'scripts/legal.mjs');
   const ts = JSON.parse(files['tsconfig.json']);
   const deps = pkg.dependencies;
   const dev = pkg.devDependencies ?? {};
@@ -41,12 +49,13 @@ export function configure(files, o, routes) {
   const imports = ["import { defineConfig } from 'astro/config';", "import tailwindcss from '@tailwindcss/vite';"];
   const integrations = [];
   const settings = ['site', "output: '" + output + "'"];
+  if (o.viewTransitions) settings.push('prefetch: false');
   if (adapter !== 'none') {
     deps['@astrojs/' + adapter] = adapters[adapter];
     imports.push("import " + adapter + " from '@astrojs/" + adapter + "';");
     settings.push('adapter: ' + adapter + (adapter === 'node' ? "({ mode: 'standalone' })" : '()'));
     if (adapter === 'cloudflare') dev.cf = '1.4.0';
-    if (output === 'server' && adapter === 'node') pkg.scripts.start = 'node --env-file=scripts/public.env ./dist/server/entry.mjs';
+    if (output === 'server' && adapter === 'node') pkg.scripts.start = nodeScript(files, './dist/server/entry.mjs');
   }
   if (locales.length) {
     settings.push('i18n: { locales: ' + JSON.stringify(locales).replaceAll('"', "'")
@@ -56,7 +65,8 @@ export function configure(files, o, routes) {
     imports.push("import sitemap from '@astrojs/sitemap';");
     // El sitemap no puede descubrir todas las páginas renderizadas por petición.
     const pages = routes.map(({ href }) => "new URL('" + href + "', site).href");
-    integrations.push(output === 'server' ? 'sitemap({ customPages: [' + pages.join(', ') + '] })' : 'sitemap()');
+    const custom = output === 'server' ? 'customPages: [' + pages.join(', ') + '], ' : '';
+    integrations.push("sitemap({ " + custom + "filter: url => !new URL(url).pathname.replace(/\\/$/, '').endsWith('/legal') })");
   } else delete deps['@astrojs/sitemap'];
   if (framework !== 'none') {
     Object.assign(deps, frameworks[framework]);
@@ -103,7 +113,7 @@ function configureTools(files, o, pkg, dev, homeHref) {
     pkg.engines.node = '>=26.3.0';
     Object.assign(dev, { eslint: '10.17.0', 'eslint-plugin-astro': '3.2.3',
       '@typescript-eslint/parser': '8.79.0' });
-    scripts.lint = 'node --env-file=scripts/public.env ./node_modules/eslint/bin/eslint.js src';
+    scripts.lint = nodeScript(files, './node_modules/eslint/bin/eslint.js src');
     scripts['lint:fix'] = scripts.lint + ' --fix';
     files['eslint.config.mjs'] = `import astro from 'eslint-plugin-astro';
 import parser from '@typescript-eslint/parser';
@@ -117,13 +127,14 @@ export default [
   }
   if (o.dev.includes('prettier')) {
     Object.assign(dev, { prettier: '3.10.3', 'prettier-plugin-astro': '1.1.2' });
-    scripts.format = 'node --env-file=scripts/public.env ./node_modules/prettier/bin/prettier.cjs --write src';
-    scripts['format:check'] = 'node --env-file=scripts/public.env ./node_modules/prettier/bin/prettier.cjs --check src';
+    const prettier = nodeScript(files, './node_modules/prettier/bin/prettier.cjs');
+    scripts.format = prettier + ' --write src';
+    scripts['format:check'] = prettier + ' --check src';
     files['.prettierrc.json'] = json({ plugins: ['prettier-plugin-astro'], singleQuote: true,
       overrides: [{ files: '*.astro', options: { parser: 'astro' } }] });
   }
   if (o.dev.includes('node:test')) {
-    scripts.test = 'node --env-file=scripts/test.env --test "tests/unit/**/*.test.mjs"';
+    scripts.test = nodeScript(files, '--test "tests/unit/**/*.test.mjs"', 'test');
     const header = 'src/components/Header.astro';
     const helper = files[header].match(/^const normalizePath = .*;$/m)?.[0];
     if (!helper) throw new Error('No se encontró normalizePath en Header.astro.');
@@ -147,7 +158,7 @@ test('compara rutas sin alterar los segmentos internos', () => {
   }
   if (o.dev.includes('vitest')) {
     dev.vitest = '5.1.2';
-    scripts.test = 'node --env-file=scripts/test.env ./node_modules/vitest/vitest.mjs run';
+    scripts.test = nodeScript(files, './node_modules/vitest/vitest.mjs run', 'test');
     files['vitest.config.ts'] = "import { getViteConfig } from 'astro/config';\n\nexport default getViteConfig({ test: { include: ['tests/unit/**/*.test.ts'] } });\n";
     files['tests/unit/home.test.ts'] = `import { expect, test } from 'vitest';
 import { SITE_PAGES } from '@/lib/navigation.ts';
@@ -160,7 +171,7 @@ test('la portada tiene ruta y título', () => {
   }
   if (o.dev.includes('playwright')) {
     dev['@playwright/test'] = '1.66.1';
-    scripts['test:e2e'] = 'node --env-file=scripts/test.env ./node_modules/@playwright/test/cli.js test';
+    scripts['test:e2e'] = nodeScript(files, './node_modules/@playwright/test/cli.js test', 'test');
     files['.gitignore'] += '\nplaywright-report/\ntest-results/\n';
     files['playwright.config.ts'] = `import { defineConfig } from '@playwright/test';
 
@@ -170,6 +181,17 @@ export default defineConfig({
   use: { baseURL: 'http://127.0.0.1:4321' },
 });
 `;
+    files['tests/e2e/legal.spec.ts'] = `import { expect, test } from '@playwright/test';
+
+test('aviso móvil sin JavaScript', async ({ browser }) => {
+  const page = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  await page.goto('http://127.0.0.1:4321${homeHref}legal/');
+  await expect(page.locator('main h3')).toHaveCount(14);
+  await expect(page.locator('footer a[href*="legal/#"]')).toHaveCount(3);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.close();
+});
+`;
     files['tests/e2e/home.spec.ts'] = `import { expect, test } from '@playwright/test';
 
 test('la portada muestra su encabezado', async ({ page }) => {
@@ -177,6 +199,24 @@ test('la portada muestra su encabezado', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 });
 `;
+    if (o.viewTransitions) {
+      files['tests/e2e/home.spec.ts'] += `
+test('navega al aviso y vuelve sin recargar con movimiento reducido', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('${homeHref}');
+  const original = await page.evaluateHandle(() => document);
+  await page.locator('footer a[href$="legal/#privacy"]').click();
+  await expect(page).toHaveURL('${homeHref}legal/#privacy');
+  await expect(page.locator('h2#privacy')).toBeInViewport();
+  expect(await original.evaluate(doc => doc === document)).toBe(true);
+  await page.goBack();
+  await expect(page).toHaveURL('${homeHref}');
+  await expect(page.locator('h2#privacy')).toHaveCount(0);
+  await expect(page.locator('main h1')).toBeVisible();
+  expect(await original.evaluate(doc => doc === document)).toBe(true);
+});
+`;
+    }
     files['tests/e2e/not-found.spec.ts'] = `import { expect, test } from '@playwright/test';
 
 test('una ruta inexistente devuelve 404 y permite volver al inicio', async ({ page }) => {

@@ -100,6 +100,7 @@ Versiona únicamente valores públicos en `scripts/public.env` y datos ficticios
 | `pnpm run dev` | Desarrollo local | Con dependencias, inicia el servidor. |
 | `pnpm run build` | Compilar para producción | Con dependencias, escribe `dist/`. |
 | `pnpm run preview` | Vista previa local | Sirve el último build. |
+| `pnpm run legal:check` | Validar antes de publicar | Requiere el origen real y la aprobación de todos los idiomas. |
 | `pnpm run astro` | CLI de Astro | Con dependencias, efecto según subcomando. |
 
 ## Organización del proyecto
@@ -115,6 +116,8 @@ src/
   pages/                 Rutas y endpoints
   lib/
     texts.ts             Textos de UI, accesibilidad, SEO y errores
+    legal.ts             Datos públicos y estado de revisión por idioma
+    legal/               Textos e inventario del aviso
     site.ts              Identidad y configuración regional
     navigation.ts        Rutas y orden de navegación
     links.ts             Enlaces externos
@@ -147,7 +150,7 @@ En `src/components/Footer.astro`, muestra el copyright con el año actual calcul
 - Con `UNLICENSED`, añade «Todos los derechos reservados» sin enlace.
 - Con `none`, muestra solo el copyright en el aviso.
 
-Define el enlace en `src/lib/links.ts` y comprueba que cualquier visitante pueda leer la licencia sin iniciar sesión.
+Comprueba que cualquier visitante pueda leer la licencia sin iniciar sesión. Mantén `public/LICENSE` idéntico a `LICENSE` si usas una copia pública y configura el nombre en `src/lib/legal.ts`.
 
 ## Seguridad y privacidad
 
@@ -157,11 +160,18 @@ Mantén los secretos fuera del cliente, del repositorio y de los registros.
 
 Si el proyecto necesita límites, usa `rate-limiter-flexible` en la aplicación. Solo se delegan al alojamiento por indicación expresa del propietario. Documenta las rutas afectadas, la identidad del cliente, la cuota, la ventana y si el contador se comparte entre instancias. Verifica que el exceso devuelva HTTP 429 con `Retry-After` y que otro cliente conserve su cuota.
 
+### Revisión legal
+
+- [ ] Revisa `/legal/` en cada idioma y prefijo, su índice y el pie con `#terms`, `#privacy` y `#cookies`. Conserva las URL anteriores. Comprueba teclado, 320 px, escritorio, temas, HTML sin JS, canónica y alternates.
+- [ ] Completa `owner` en `src/lib/legal.ts` con operador, responsable y ambos canales públicos. Edita los textos en `src/lib/legal/`. Por cada entrada de `notices`, usa `{ ...notice(es), reviewed: 'AAAA-MM-DD', approved: true, basis, recipientsAndTransfers, retention, jurisdiction }` con el diccionario y valores reales del idioma. Sustituye la copia española de idiomas pendientes y retira el segundo argumento `false` solo después de traducir. Verifica el origen de Astro.
+- [ ] Documenta por finalidad datos, origen, obligatoriedad, consecuencias, fundamento e interés concreto, encargados, países, garantías consultables, eliminación, jurisdicción, derechos, plazos, autoridad, representante y DPD cuando procedan. Revisa licencias, proveedores y registros con el titular antes de aprobar. Sustituye el inventario al cambiar servicios, formularios o almacenamiento. Verifica red y almacenamiento en perfil limpio, bloquea usos opcionales hasta obtener consentimiento y prueba rechazo, recarga, retirada y fallos.
+- [ ] Exige `pnpm run legal:check` antes del build de publicación y bloquea el despliegue si falla. La CI inicial permite compilar borradores con noindex. El control detecta omisiones, no acredita exactitud jurídica. Mantén las páginas fuera del sitemap según la política inicial.
+
 ### Si el proyecto incorpora Turso
 
 Esta guía solo se aplica si se añade persistencia. Conserva `db/seed.js` y `db/schemas/NN-nombre.sql`. Define en `package.json` los pares fijos `dev .env.development` y `prod .env.production` para cada destino. No renombres archivos privados. Verifica la identidad de la base por separado. Con `--dry-run` valida insumos localmente sin crear cliente, conectar ni escribir. Sin esa opción aplica datos de forma repetible, sin borrados.
 
-Usa `parseArgs` y `parseEnv` de `node:util`. Usa `node --env-file=.env.development` para desarrollo y `node --env-file=.env.production` para producción. Conserva la ruta como argumento de `parseEnv`. Para consultar la ayuda sin archivo usa `node db/seed.js --help`. Exige el par destino y archivo del manifiesto, rechaza argumentos desconocidos y un segundo archivo. Lee solo el archivo indicado en un objeto aislado, sin entorno heredado, otros archivos ni valores predeterminados. Antes de crear el cliente valida la lectura, `TURSO_DB_URL` remota con `libsql://` o `https://` sin credenciales incrustadas y `TURSO_DB_TOKEN` no vacío. Evita efectos al importar, cierra el cliente en `finally` y devuelve un código no exitoso ante fallos sin revelar secretos ni errores crudos del proveedor.
+Usa `parseArgs` y `parseEnv` de `node:util`. Usa `node --env-file=.env.development` para desarrollo y `node --env-file=.env.production` para producción. Pasa la misma ruta al seed para leer el archivo y entregar su contenido a `parseEnv`. Para consultar la ayuda sin archivo usa `node db/seed.js --help`. Exige el par destino y archivo del manifiesto, rechaza argumentos desconocidos y un segundo archivo. Lee solo el archivo indicado en un objeto aislado, sin entorno heredado, otros archivos ni valores predeterminados. Antes de crear el cliente valida la lectura, `TURSO_DB_URL` remota con `libsql://` o `https://` sin credenciales incrustadas y `TURSO_DB_TOKEN` no vacío. Evita efectos al importar, cierra el cliente en `finally` y devuelve un código no exitoso ante fallos sin revelar secretos ni errores crudos del proveedor.
 
 ## SEO y rastreo
 

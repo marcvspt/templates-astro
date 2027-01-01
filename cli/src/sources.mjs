@@ -13,7 +13,9 @@ const paths = [
   'src/layouts/BaseLayout.astro', 'src/lib/links.ts', 'src/lib/navigation.ts',
   'src/lib/site.ts', 'src/lib/texts.ts', 'src/lib/types/site.ts',
   'src/pages/404.astro', 'src/pages/index.astro', 'src/pages/robots.txt.ts',
-  'src/styles/global.css',
+  'src/styles/global.css', 'scripts/legal.mjs',
+  'src/pages/legal.astro', 'src/components/LegalLinks.astro', 'src/lib/legal.ts', 'src/lib/routes.ts',
+  ...['es', 'en', 'fr', 'de', 'pt'].map(code => 'src/lib/legal/' + code + '.ts'),
 ];
 
 export function sources() {

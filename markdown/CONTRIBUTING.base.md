@@ -53,6 +53,12 @@ Antes del push, ejecuta los controles locales de integridad y seguridad habilita
 
 No anuncies scripts de test, lint o check que no existan. Una compilación correcta no demuestra por sí sola que pasaron esas comprobaciones. Si queda algún caso sin cubrir, explica el motivo y cómo verificarlo.
 
+### Revisión legal
+
+- [ ] Mantén una página prerenderizada por idioma en `/legal/` con el prefijo correspondiente. Verifica un main y H1, índice y pie en orden `#terms`, `#privacy`, `#cookies`, teclado, 320 px, escritorio, traducciones y regreso sin JS.
+- [ ] Revisa `src/lib/legal.ts` y `src/lib/legal/` al cambiar licencias, proveedores, formularios, registros, almacenamiento o idiomas. Confirma identidad y canales, bases por finalidad, transferencias, plazos, ejercicio de derechos e inventario con el titular. Comprueba red y almacenamiento sin consentimiento y al retirarlo si procede.
+- [ ] Mantén borrador y noindex hasta la revisión editorial. Exige `pnpm run legal:check` en la publicación, fuera de la CI inicial.
+
 ## Documentación
 
 - `README.md`: producto, configuración, uso y documentación técnica actual.

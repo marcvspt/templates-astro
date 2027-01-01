@@ -74,3 +74,8 @@ La revisión no ejecutó instalaciones, builds, consultas externas de los produc
 La entrega original documentó una revisión de sus 24 archivos mediante inspección y comprobaciones de solo lectura: sintaxis JSON, resolución de imports locales del ejemplo, enlaces locales de los documentos, cierre de bloques Markdown y espacios finales. También registró el contraste de los datos de la tabla con los cinco manifiestos. Este registro histórico no certifica la reorganización posterior; el procedimiento vigente de verificación de la biblioteca está en [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 No se compiló la base Astro. Sus campos `{{...}}`, el dominio y el enlace de repositorio ficticios deben personalizarse antes de usarla; la instalación y el build corresponden al propietario en el proyecto destino.
+
+
+### Avisos legales
+
+La evidencia histórica no determina la identidad, la jurisdicción ni los tratamientos de un sitio nuevo. Consulta [la revisión legal](README.base.md#revisión-legal).
